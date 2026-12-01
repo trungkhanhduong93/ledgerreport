@@ -3,7 +3,8 @@
 > Mọi agent AI (Claude Code, Gemini, Cursor, Copilot, Antigravity…) và mọi dev mới **đọc file này trước**.
 > `GEMINI.md` và `AGENTS.md` chỉ là con trỏ về đây — đừng viết nội dung khác vào đó.
 > 🆕 **01/12/2026 — Việc 59: BC018 thêm kiểu xem "Ngày"** (nút **Tháng | Ngày**, mỗi ngày 1 cột `01/11`, tối đa 62 ngày, ô 0 để trống) — Claude Code
-> tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.15` 01/12/2026**. Xem § 1.2 *BC018* +
+> tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.15` 01/12/2026**. ✅ **`Latest`, EXE máy Đại Ca = file CI**
+> (thay trực tiếp, chưa mở thử). Xem § 1.2 *BC018* +
 > `THAO_LUAN.md` mục 01/12.
 > 🆕 **13/11/2026 — Việc 58: ô "Loại trừ đơn vị" (mọi báo cáo) + "Loại trừ kho" (BC016, BC017) + "Chọn tất cả" mọi ô của Báo cáo TC** — Hades G + 9/12 H (06/11),
 > Claude Code áp nốt 21 điểm (13/11, Đại Ca chọn) + sửa khoá 2 bộ nhớ đệm M2 bắt được; ✅ M1 + giao diện + **M2 DB thật đạt** · 🚀 **phát hành `v2.1.14` 13/11/2026**

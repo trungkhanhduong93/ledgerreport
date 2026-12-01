@@ -188,6 +188,7 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 
 > 🚀 **Phát hành `v2.1.15`** — Đại Ca xem bản thử 5051 rồi chốt *"ok rồi"* (01/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.14 → 2.1.15.
 > ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+> ✅ **Bổ sung 01/12/2026 ~11:00:** push `74f949d..010b84f` (1 commit). Actions run `46572178016` **`success`**, Release `v2.1.15` = **`Latest`**, tag → `010b84f`. Digest EXE `a490bd64…` (13.848.496 B). EXE máy Đại Ca (`dist\`) = **file CI** (tải về, SHA256 khớp digest, FileVersion 2.1.15) — thay trực tiếp, chưa mở thử.
 
 Đại Ca 01/12/2026: *"ở báo cáo BC018 … cũng cơ chế đó t muốn có thêm 1 dạng là theo ngày, khi chọn thời gian thì mỗi ngày là 1 cột"*. Chốt: nút
 **Tháng | Ngày** cạnh nút bán nội bộ (nhãn ngắn — nhãn "Theo tháng | Theo ngày" làm nút XEM rớt dòng 2 ở 1536px) · tối đa **62 ngày** · tên cột `01/11` ·

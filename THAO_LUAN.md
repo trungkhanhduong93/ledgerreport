@@ -239,6 +239,8 @@ Hades áp (Claude Code duyệt từng câu hỏi), hoặc bảo Claude Code tự
   netstat vẫn thấy 5050 LISTENING (PID 14284); hồ sơ Chrome cửa sổ app (`%LOCALAPPDATA%\iPOS_Ledger_Studio\AppProfile`) ghi lần cuối **10:25:12** — lúc
   đó Claude Code không chạy lệnh nào (đang chờ Đại Ca trả lời) ⇒ nhiều khả năng cửa sổ app được đóng tay; chưa xác định chắc.
   ✏️ *Đính chính:* báo cáo M2 lúc ~10:30 ghi "app Đại Ca đang mở không bị tắt" — **sai**: lúc chạy M2 (~10:27) cổng 5050 đã không còn (netstat đầu lệnh rỗng).
+- ~10:55 — Đại Ca: *"ok rồi"* (sau khi xem bản thử) ⇒ **phát hành `v2.1.15`**: tắt bản xem 5051 · CO_GI_MOI (1 dòng, đọc thử bằng `_tach_co_gi_moi` đúng) · version 2.1.15 · quét route thiếu quyền `[]` · quét secret trong diff: sạch · `dich_giao_dien.js` OK · commit `010b84f`, push `74f949d..010b84f`.
+  Actions run `46572178016` **`success`**, Release `v2.1.15` = **`Latest`**, tag → `010b84f`. Digest EXE `a490bd64…` (13.848.496 B). EXE máy Đại Ca (`dist\`) = **file CI** (tải về, SHA256 khớp digest, FileVersion 2.1.15) — thay trực tiếp, chưa mở thử.
 
 ---
 

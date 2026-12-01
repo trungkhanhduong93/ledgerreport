@@ -184,6 +184,26 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 
 ---
 
+## 01/12/2026 — Việc 59: BC018 thêm kiểu xem "Ngày" (mỗi ngày 1 cột) · ✅ M1 + giao diện + M2/M4 DB thật · 🚀 phát hành v2.1.15
+
+> 🚀 **Phát hành `v2.1.15`** — Đại Ca xem bản thử 5051 rồi chốt *"ok rồi"* (01/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.14 → 2.1.15.
+> ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+
+Đại Ca 01/12/2026: *"ở báo cáo BC018 … cũng cơ chế đó t muốn có thêm 1 dạng là theo ngày, khi chọn thời gian thì mỗi ngày là 1 cột"*. Chốt: nút
+**Tháng | Ngày** cạnh nút bán nội bộ (nhãn ngắn — nhãn "Theo tháng | Theo ngày" làm nút XEM rớt dòng 2 ở 1536px) · tối đa **62 ngày** · tên cột `01/11` ·
+ngày không doanh thu giữ cột, ô **trống**. Đại Ca: *"cái này m tự làm luô"* ⇒ **Claude Code tự làm** (không qua Hades). Đặc tả + nhật ký chạy:
+`THAO_LUAN.md` mục *01/12/2026 — Việc 59*; luật: CLAUDE.md § 1.2 *BC018*.
+- Máy chủ: tham số `kieu=ngay` ⇒ thêm `DAY(L.TRAN_DATE)` vào SELECT + GROUP BY cả 2 câu (vẫn đúng `IX_LEDGER_ACC_DATE`, không nhắc `TRAN_ID`); không gửi
+  ⇒ câu SQL + JSON y bản cũ. Giao diện: khoá cột `t.khoa`, ô 0 trống (`so18`), state `bc18Kieu`.
+- **Kiểm:** M1 (ast, Babel, 220 hàm / 81 route không mất) · DB giả 23/23 ca · giao diện DB giả 1536px + file Excel 35 cột · **M2/M4 DB thật ĐẠT HẾT**:
+  theo tháng mới == cũ từng chữ JSON (T1–T9 tổng 310.058.331.121 — y số khớp file 05/11) · T11 theo ngày cộng 30 ngày == tháng 11 từng đơn vị (75 đơn vị,
+  lệch 0) · T10–T11 61 cột khớp · bỏ BNB, ô Khu vực khớp · 62 ngày cho / 63 ngày chặn · tài khoản thường có BC018 ⇒ 200, không ⇒ 403.
+  Thời gian theo ngày: 1 tháng 3–4s, 2 tháng 5–5,6s. Đại Ca xem bản thử cổng 5051: OK.
+- Mật khẩu SQL trong `config.json` **đã xoá** sau khi kiểm.
+- ⚠️ ~10:25 app EXE của Đại Ca (5050) tắt trong lúc Claude Code không chạy lệnh nào — chưa rõ nguyên nhân (xem THAO_LUAN).
+
+---
+
 ## 13/11/2026 — Việc 58: ô "Loại trừ đơn vị" (mọi báo cáo) + "Loại trừ kho" (BC016, BC017) + "Chọn tất cả" mọi ô · ✅ M1 + giao diện + M2 DB thật · 🚀 phát hành v2.1.14
 
 > 🚀 **Phát hành `v2.1.14`** — Đại Ca chốt *"Phát hành v2.1.14 luôn"* (13/11/2026). `version.txt` / `version_info.txt` tăng tay 2.1.13 → 2.1.14.

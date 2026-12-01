@@ -16,6 +16,232 @@
 
 ---
 
+## 01/12/2026 — Việc 59: BC018 thêm kiểu xem "Theo ngày" (mỗi ngày 1 cột) — ĐẶC TẢ · ⏳ chờ Đại Ca chọn người áp
+
+**Đại Ca 01/12/2026:** *"ở báo cáo BC018 t đang xem theo cơ chế là 1 tháng sẽ là 1 cột và các cửa hàng phát sinh là 1 dòng … t muốn có thêm 1
+dạng là theo ngày, khi chọn thời gian thì mỗi ngày là 1 cột và liệt kê theo thời gian chọn"*. Chốt (trả lời 4 câu hỏi của Claude Code):
+- Nút **Theo tháng | Theo ngày** đặt trước nút "Gồm / Bỏ bán nội bộ". Mặc định **Theo tháng** = y bản cũ.
+- Theo ngày **tối đa 2 tháng** ⇒ trần **62 ngày** (đủ cho 2 tháng liền nhau dài nhất: T7+T8, T12+T1).
+- Tên cột **`01/11`** (ngày/tháng, không kèm thứ).
+- Ngày không có doanh thu: **giữ cột, ô để trống** (Đại Ca: *"để là 0 hoặc trống"* — chọn trống cho 31 cột dễ đọc; kiểu theo tháng giữ "-" như file mẫu).
+
+**Thiết kế (Claude Code đọc code + đo trước):**
+- Máy chủ chỉ đổi **khoá gom**: kiểu ngày thêm `DAY(L.TRAN_DATE)` vào SELECT + GROUP BY. Index `IX_LEDGER_ACC_DATE (ACCOUNT_ID, TRAN_DATE) INCLUDE
+  (ACCOUNT_ID_CONTRA, DEBIT_CREDIT, AMOUNT, ORGANIZATION_ID, JOB_ID)` vẫn phủ đủ ⇒ đi đúng index cũ, câu chính **vẫn không nhắc `TRAN_ID`** (luật ⛔
+  BC018). Câu bán nội bộ (BNB) đổi y vậy. Nhóm khu vực / ẩn đơn vị toàn 0 / dòng tổng / lọc khu vực ở Python **không đổi** (chạy trên dãy cột).
+- Tham số **`kieu=ngay`**; không gửi ⇒ **câu SQL + tham số + JSON y hệt bản cũ** (chỉ thêm khoá `kieu` và `khoa` ở từng cột). Tên khoá JSON
+  `thang` giữ nguyên (nghĩa nay là "cột thời gian") để khỏi đụng chỗ khác.
+- ⛔ Giao diện: khoá `<th>` cũ `${t.nam}-${t.thang}` **trùng nhau khi theo ngày** ⇒ đổi sang `t.khoa`. Ô 0 trống qua hàm `so18` (chỉ kiểu ngày).
+  Xuất Excel chụp bảng đang hiện ⇒ tự theo, không sửa. Giá trị nút mới đi qua `modeArg.kieu18` (bẫy stale closure, y như `boBnb`).
+- Không thêm route ⇒ không dính Bẫy 30.
+
+**Đã thử trên bản sao ngoài repo** (scratchpad phiên 865f0d03: `vá_bc018_ngay.py` khớp nguyên khối + `assert` đúng 1 chỗ, 9 điểm `server.py` + 11 điểm
+`index.html`): `ast.parse` + quét trùng tên hàm + Babel **ĐẠT**. Logic máy chủ chạy riêng hàm với DB giả (`kiem_bc018_gia.py` — không `import server`, app
+Đại Ca đang mở 5050): **23/23 ca ĐẠT** — theo tháng 3 kỳ (có qua năm, có bỏ BNB): câu SQL + tham số + JSON **y hệt bản cũ**; theo ngày T11: 30 cột
+`01/11…30/11`, SQL có `DAY()`, câu chính không có `TRAN_ID`, số từng ngày khớp nguồn, ngày trống giữ cột, tổng ngày = tổng tháng; bỏ BNB trừ đúng;
+62 ngày cho xem, 63 ngày chặn 400 *"Xem theo ngày tối đa 62 ngày (2 tháng)"*; qua năm 28/12→03/01 khoá không trùng.
+
+**Ca nghiệm thu sau khi áp (DB thật):**
+- **N1** Theo tháng T1–T9/2026: số y hệt trước khi sửa.
+- **N2** Theo ngày 01–30/11/2026: 30 cột; cột Tổng cộng từng đơn vị = số tháng 11 của kiểu theo tháng (cùng bộ lọc); tổng cuối khớp.
+- **N3** Theo ngày + Bỏ bán nội bộ: tổng giảm đúng bằng BNB tháng đó (so kiểu tháng).
+- **N4** 63 ngày ⇒ thông báo chặn; 62 ngày cho xem.
+- **N5** Đã có số rồi bấm Theo ngày / Theo tháng ⇒ tải lại đúng kiểu; bấm nút bán nội bộ khi đang theo ngày ⇒ vẫn theo ngày.
+- **N6** Xuất Excel kiểu ngày: đủ cột, ô 0 trống, màu dòng khu vực / tổng giữ nguyên.
+- **N7** Đo thời gian 1 tháng theo ngày (ghi số).
+- **N8** Tài khoản thường có quyền BC018 xem được kiểu ngày.
+
+**Điểm sửa** — số dòng theo file hiện tại (commit `74f949d`). Sửa bằng chuỗi khớp nguyên khối, **không dò số dòng** (Bẫy 26):
+
+```diff
+diff --git a/server.py b/server.py
+index feca335..0f049a2 100644
+--- a/server.py
++++ b/server.py
+@@ -9168,2 +9168,3 @@ BC018_TRAN_NOI_BO = 'BNB'      # SYS_TRAN "Bán hàng nội bộ" — gần như
+ BC018_TOI_DA_THANG = 36
++BC018_TOI_DA_NGAY = 62        # xem theo ngày (kieu=ngay): tối đa 2 tháng — Đại Ca chốt 01/12/2026
+ 
+@@ -9173,3 +9174,4 @@ BC018_TOI_DA_THANG = 36
+ def get_dt_thuan_chi_nhanh():
+-    """BC018 — dòng = đơn vị (nhóm theo khu vực = đơn vị cha), cột = từng tháng trong kỳ. bo_bnb=1 ⇒ trừ bán hàng nội bộ."""
++    """BC018 — dòng = đơn vị (nhóm theo khu vực = đơn vị cha), cột = từng tháng trong kỳ (kieu=ngay: từng ngày, 01/12/2026).
++    bo_bnb=1 ⇒ trừ bán hàng nội bộ."""
+     try:
+@@ -9182,2 +9184,3 @@ def get_dt_thuan_chi_nhanh():
+         bo_bnb = request.args.get("bo_bnb") == "1"
++        theo_ngay = request.args.get("kieu") == "ngay"          # mỗi ngày 1 cột; không gửi ⇒ theo tháng y như cũ
+         tu = datetime.strptime(f_date, "%d/%m/%Y")
+@@ -9187,11 +9190,19 @@ def get_dt_thuan_chi_nhanh():
+ 
+-        # Cột = MỌI tháng trong kỳ, kể cả tháng chưa có số (như file mẫu).
++        # Cột = MỌI tháng trong kỳ (theo ngày: MỌI ngày), kể cả cột chưa có số (như file mẫu). Khoá cột: (năm, tháng) | (năm, tháng, ngày).
+         thang = []
+-        y, m = tu.year, tu.month
+-        while (y, m) <= (den.year, den.month):
+-            thang.append((y, m))
+-            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+-        if len(thang) > BC018_TOI_DA_THANG:
+-            return jsonify({"status": "error", "message": f"Kỳ báo cáo tối đa {BC018_TOI_DA_THANG} tháng"}), 400
+-        mot_nam = len({a for a, _ in thang}) == 1
++        if theo_ngay:
++            if (den - tu).days + 1 > BC018_TOI_DA_NGAY:
++                return jsonify({"status": "error", "message": f"Xem theo ngày tối đa {BC018_TOI_DA_NGAY} ngày (2 tháng)"}), 400
++            d = tu
++            while d <= den:
++                thang.append((d.year, d.month, d.day))
++                d += timedelta(days=1)
++        else:
++            y, m = tu.year, tu.month
++            while (y, m) <= (den.year, den.month):
++                thang.append((y, m))
++                y, m = (y + 1, 1) if m == 12 else (y, m + 1)
++            if len(thang) > BC018_TOI_DA_THANG:
++                return jsonify({"status": "error", "message": f"Kỳ báo cáo tối đa {BC018_TOI_DA_THANG} tháng"}), 400
++        mot_nam = len({k[0] for k in thang}) == 1
+         cot = {k: i for i, k in enumerate(thang)}
+@@ -9203,3 +9214,4 @@ def get_dt_thuan_chi_nhanh():
+         dk = "L.TRAN_DATE >= ? AND L.TRAN_DATE < ? AND (L.ACCOUNT_ID LIKE '511%' OR L.ACCOUNT_ID LIKE '521%')"
+-        gom = " GROUP BY L.ORGANIZATION_ID, YEAR(L.TRAN_DATE), MONTH(L.TRAN_DATE)"
++        gom_cot = "YEAR(L.TRAN_DATE), MONTH(L.TRAN_DATE)" + (", DAY(L.TRAN_DATE)" if theo_ngay else "")
++        gom = " GROUP BY L.ORGANIZATION_ID, " + gom_cot
+         params = [f_dt, t_dt] + list(_op)                         # đúng thứ tự dấu ? (Bẫy 5)
+@@ -9209,4 +9221,6 @@ def get_dt_thuan_chi_nhanh():
+         def cong(rows, dau):
+-            for org, yy, mm, v in rows:
+-                i = cot.get((int(yy), int(mm)))
++            for r in rows:
++                r = tuple(r)
++                org, v = r[0], r[-1]
++                i = cot.get(tuple(int(x) for x in r[1:-1]))
+                 if i is None:
+@@ -9217,3 +9231,3 @@ def get_dt_thuan_chi_nhanh():
+         cur = get_connection().cursor()
+-        cur.execute(f"SELECT L.ORGANIZATION_ID, YEAR(L.TRAN_DATE), MONTH(L.TRAN_DATE), SUM({BC018_DT_SQL}) "
++        cur.execute(f"SELECT L.ORGANIZATION_ID, {gom_cot}, SUM({BC018_DT_SQL}) "
+                     f"FROM dbo.LEDGER L WITH (NOLOCK) WHERE {dk}{org_where}{gom}", params)
+@@ -9221,3 +9235,3 @@ def get_dt_thuan_chi_nhanh():
+         if bo_bnb:
+-            cur.execute(f"SELECT L.ORGANIZATION_ID, YEAR(L.TRAN_DATE), MONTH(L.TRAN_DATE), SUM({BC018_DT_SQL}) "
++            cur.execute(f"SELECT L.ORGANIZATION_ID, {gom_cot}, SUM({BC018_DT_SQL}) "
+                         f"FROM dbo.LEDGER L WITH (NOLOCK) WHERE L.TRAN_ID = ? AND {dk}{org_where}{gom}",
+@@ -9257,3 +9271,7 @@ def get_dt_thuan_chi_nhanh():
+             "bo_bnb": bo_bnb,
+-            "thang": [{"nam": a, "thang": b, "nhan": f"Tháng {b}" if mot_nam else f"T{b}/{a}"} for a, b in thang],
++            "kieu": "ngay" if theo_ngay else "thang",
++            # Cột thời gian (tên khoá "thang" giữ như cũ). Theo ngày: nhãn "01/11" (Đại Ca chốt 01/12/2026).
++            "thang": ([{"khoa": f"{k[0]}-{k[1]:02d}-{k[2]:02d}", "nam": k[0], "thang": k[1], "ngay": k[2],
++                        "nhan": f"{k[2]:02d}/{k[1]:02d}"} for k in thang] if theo_ngay else
++                      [{"khoa": f"{a}-{b:02d}", "nam": a, "thang": b, "nhan": f"Tháng {b}" if mot_nam else f"T{b}/{a}"} for a, b in thang]),
+             "nhom": ket,
+diff --git a/index.html b/index.html
+index dd1c33f..d8a673f 100644
+--- a/index.html
++++ b/index.html
+@@ -1554,3 +1554,3 @@ window.showConnectionLost = function() {
+             { id: 'BC017', name: 'BÁO CÁO BÁN HÀNG', ten: 'Báo cáo bán hàng', mo_ta: 'Chi tiết từng dòng hàng theo ngày, đơn vị, phiếu; lọc theo kho, nhóm hàng, đối tượng, công việc' },
+-            { id: 'BC018', name: 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH', ten: 'Doanh thu thuần theo chi nhánh', mo_ta: 'Doanh thu thuần từng chi nhánh theo tháng, cộng theo khu vực' },
++            { id: 'BC018', name: 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH', ten: 'Doanh thu thuần theo chi nhánh', mo_ta: 'Doanh thu thuần từng chi nhánh theo tháng hoặc theo ngày, cộng theo khu vực' },
+         ];
+@@ -2578,3 +2578,3 @@ window.showConnectionLost = function() {
+ 
+-        const ReportTab = ({ filters, setFilters, period, setPeriod, meta, onToggleFilter, activeDropdown, setActiveDropdown, reportData: initialReportData, loadReportData, loading, monthList, monthlyData: initialMonthlyData, jobList, jobData: initialJobData, reportType, setReportType, setPendingReportType, setShowClearModal, trialBalanceData, trialBalanceTotal, cashBookData, vatSalesTotals, vatSalesMode, setVatSalesMode, saleSourceTotals, saleSourceMode, setSaleSourceMode, bc18BoBnb = false, setBc18BoBnb, nxtData, nxtGroupBy, setNxtGroupBy, journalViewMode, setJournalViewMode, onExportSuccess, allowedReports = REPORT_TYPES, orgsLoc, bc17An0d, setBc17An0d, bc17Kieu, setBc17Kieu, bc17Xem, setBc17Xem, bc17AnCot = AN_MAC_DINH_BC017, setBc17AnCot, anCotBC = {}, setAnCotBC, laQuanTri = false, tkDonVi = null, napTkDonVi, tkLocDonVi = '', setTkLocDonVi }) => {
++        const ReportTab = ({ filters, setFilters, period, setPeriod, meta, onToggleFilter, activeDropdown, setActiveDropdown, reportData: initialReportData, loadReportData, loading, monthList, monthlyData: initialMonthlyData, jobList, jobData: initialJobData, reportType, setReportType, setPendingReportType, setShowClearModal, trialBalanceData, trialBalanceTotal, cashBookData, vatSalesTotals, vatSalesMode, setVatSalesMode, saleSourceTotals, saleSourceMode, setSaleSourceMode, bc18BoBnb = false, setBc18BoBnb, bc18Kieu = 'thang', setBc18Kieu, nxtData, nxtGroupBy, setNxtGroupBy, journalViewMode, setJournalViewMode, onExportSuccess, allowedReports = REPORT_TYPES, orgsLoc, bc17An0d, setBc17An0d, bc17Kieu, setBc17Kieu, bc17Xem, setBc17Xem, bc17AnCot = AN_MAC_DINH_BC017, setBc17AnCot, anCotBC = {}, setAnCotBC, laQuanTri = false, tkDonVi = null, napTkDonVi, tkLocDonVi = '', setTkLocDonVi }) => {
+             const paperScrollRef = React.useRef(null);
+@@ -3666,2 +3666,10 @@ window.showConnectionLost = function() {
+                             )}
++                            {reportType === 'BC018' && (
++                                // Kiểu xem (Đại Ca chốt 01/12/2026): Theo tháng = mỗi tháng 1 cột (như cũ) · Theo ngày = mỗi ngày 1 cột, tối đa 62 ngày.
++                                // Có số liệu rồi thì đổi là tải lại luôn — giá trị MỚI đi qua modeArg { kieu18 } (bẫy stale closure BC014/BC015).
++                                <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0 h-[32px] items-center">
++                                    <button disabled={loading} onClick={() => { if (bc18Kieu === 'thang' || loading) return; setBc18Kieu('thang'); if (initialReportData && initialReportData.nhom) loadReportData(1, { kieu18: 'thang' }); }} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${bc18Kieu === 'thang' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-50`}>Theo tháng</button>
++                                    <button disabled={loading} onClick={() => { if (bc18Kieu === 'ngay' || loading) return; setBc18Kieu('ngay'); if (initialReportData && initialReportData.nhom) loadReportData(1, { kieu18: 'ngay' }); }} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${bc18Kieu === 'ngay' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-50`}>Theo ngày</button>
++                                </div>
++                            )}
+                             {reportType === 'BC018' && (
+@@ -4380,2 +4388,4 @@ window.showConnectionLost = function() {
+                                         const th18 = d18.thang || [], nh18 = d18.nhom || [];
++                                        // Theo ngày (01/12/2026): ô 0 để TRỐNG (Đại Ca chốt) — 31 cột toàn "-" khó đọc; theo tháng giữ "-" như file mẫu.
++                                        const so18 = d18.kieu === 'ngay' ? (v => (Number(v) ? formatNum(v) : '')) : formatNum;
+                                         let stt = 0;
+@@ -4387,3 +4397,3 @@ window.showConnectionLost = function() {
+                                                     <th className="text-center">Tên chi nhánh</th>
+-                                                    {th18.map(t => <th key={`${t.nam}-${t.thang}`} className="col-value">{t.nhan}</th>)}
++                                                    {th18.map(t => <th key={t.khoa} className="col-value">{t.nhan}</th>)}
+                                                     <th className="col-value">Tổng cộng</th>
+@@ -4396,4 +4406,4 @@ window.showConnectionLost = function() {
+                                                             <td colSpan={3}>{n.ten}</td>
+-                                                            {n.so.map((v, i) => <td key={i} className="col-value">{formatNum(v)}</td>)}
+-                                                            <td className="col-value">{formatNum(n.tong)}</td>
++                                                            {n.so.map((v, i) => <td key={i} className="col-value">{so18(v)}</td>)}
++                                                            <td className="col-value">{so18(n.tong)}</td>
+                                                         </tr>
+@@ -4404,4 +4414,4 @@ window.showConnectionLost = function() {
+                                                                 <td>{r.org_name}</td>
+-                                                                {r.so.map((v, i) => <td key={i} className="col-value">{formatNum(v)}</td>)}
+-                                                                <td className="col-value font-bold">{formatNum(r.tong)}</td>
++                                                                {r.so.map((v, i) => <td key={i} className="col-value">{so18(v)}</td>)}
++                                                                <td className="col-value font-bold">{so18(r.tong)}</td>
+                                                             </tr>
+@@ -4416,4 +4426,4 @@ window.showConnectionLost = function() {
+                                                         <td colSpan={3} className="text-center uppercase">Tổng cộng</td>
+-                                                        {d18.tong.so.map((v, i) => <td key={i} className="col-value">{formatNum(v)}</td>)}
+-                                                        <td className="col-value">{formatNum(d18.tong.tong)}</td>
++                                                        {d18.tong.so.map((v, i) => <td key={i} className="col-value">{so18(v)}</td>)}
++                                                        <td className="col-value">{so18(d18.tong.tong)}</td>
+                                                     </tr>
+@@ -7238,2 +7248,3 @@ window.showConnectionLost = function() {
+         const [bc18BoBnb, setBc18BoBnb] = useState(false);              // BC018: true = bỏ bán hàng nội bộ (BNB)
++        const [bc18Kieu, setBc18Kieu] = useState('thang');              // BC018: 'thang' | 'ngay' (mỗi ngày 1 cột — 01/12/2026)
+         const [nxtData, setNxtData] = useState(null);                        // BC016: {columns, groups, grand, pagination}
+@@ -9433,3 +9444,4 @@ window.showConnectionLost = function() {
+                         const boBnb = (modeArg && typeof modeArg === 'object' && modeArg.boBnb !== undefined) ? modeArg.boBnb : bc18BoBnb;
+-                        const q2 = new URLSearchParams({ ...thamSoLoaiTru(filters), from_date: filters.from_date, to_date: filters.to_date, org_ids: filters.org_ids.join(','), kv_ids: (filters.kv_ids || []).join(','), bo_bnb: boBnb ? '1' : '0' });
++                        const kieu18 = (modeArg && typeof modeArg === 'object' && modeArg.kieu18 !== undefined) ? modeArg.kieu18 : bc18Kieu;
++                        const q2 = new URLSearchParams({ ...thamSoLoaiTru(filters), from_date: filters.from_date, to_date: filters.to_date, org_ids: filters.org_ids.join(','), kv_ids: (filters.kv_ids || []).join(','), bo_bnb: boBnb ? '1' : '0', kieu: kieu18 });
+                         const r = await fetch(`/api/dt_thuan_chi_nhanh?${q2.toString()}`, { signal: abortRef.current.signal });
+@@ -11711,2 +11723,4 @@ window.showConnectionLost = function() {
+                                 setBc18BoBnb={setBc18BoBnb}
++                                bc18Kieu={bc18Kieu}
++                                setBc18Kieu={setBc18Kieu}
+                                 nxtData={nxtData}
+```
+
+**Người áp:** từ 28/11/2026 bộ lọc an toàn chặn Claude Code tự mở tab Hades (`orca terminal create … agy`) ⇒ chờ Đại Ca chọn: mở tab Antigravity cho
+Hades áp (Claude Code duyệt từng câu hỏi), hoặc bảo Claude Code tự áp (như việc 58 ngày 13/11).
+
+**Nhật ký chạy (01/12/2026):**
+- ~10:10 — Đại Ca: *"cái này m tự làm luô"* ⇒ **Claude Code tự áp** (không qua Hades). Áp `vá_bc018_ngay.py` vào repo: `server.py` + `index.html`
+  **trùng khít từng byte** bản đã thử. M1: `ast` ĐẠT · không trùng tên hàm · hàm 220 → 220, route 81 → 81, không mất gì · `check_babel.js` ĐẠT.
+- ~10:18 — **Giao diện, DB giả** (server thử 5052 nạp `server.py` thật bỏ dòng `kill_process_on_port(5050)` — app Đại Ca ở 5050 không bị đụng; Chrome
+  ngầm 1536×864, `cdp_bc018.py`; số giả T1–T12/2026: 12 cửa hàng / 3 khu vực + Kho tổng `01` có BNB; CH 33 nghỉ ngày 7/14/21/28; ngày 25 cả công ty 0):
+  thẻ BC018 mô tả mới · nút Theo tháng (chọn sẵn) | Theo ngày đứng trước nút bán nội bộ · Xem ⇒ `kieu=thang`, 1 cột "Tháng 1" · bấm Theo ngày ⇒ tự tải
+  lại `kieu=ngay`, 35 cột `01/01 … 31/01` + Tổng cộng · **tổng theo ngày 10.851.433.000 = tổng theo tháng** · CH 33 ngày 07/01 ô trống, 08/01 có số ·
+  cột 25/01 trống hết · 0 dấu "-" · bấm Bỏ bán nội bộ ⇒ vẫn `kieu=ngay`, `bo_bnb=1`, tổng còn 8.942.433.000 · bấm Theo tháng ⇒ về 1 cột · 0 hộp thoại lỗi.
+  **Excel kiểu ngày** (`/api/xuat_xlsx_bieu_mau` thật): 35 cột, tiêu đề `01/01 … 31/01 · TỔNG CỘNG`, ô số là số (`n`), ô ngày nghỉ trống, cột 25/01
+  trống hết, khổ ngang co vừa 1 trang. ⚠️ Tên file trùng kiểu tháng (`BC018_…_2026_Thang1.xlsx`) — chưa thêm hậu tố.
+- ⚠️ **Đo bố cục:** nhóm nút mới rộng 158px ⇒ ở **1536px** nút XEM BC018 **rớt xuống dòng 2** (ẩn nhóm nút mới = bản cũ ⇒ 1 hàng). Ở 1366px bản cũ đã
+  rớt sẵn. Thử nhãn ngắn **"Tháng | Ngày"** (108px) ⇒ 1536px lại **1 hàng**. Câu chữ người dùng thấy ⇒ hỏi Đại Ca, chưa đổi.
+- Còn: **M2/M4 DB thật** (N1–N3, N7 đo thời gian, N8 tài khoản thường) — `config.json` đang trống mật khẩu ⇒ chờ Đại Ca điền + VPN. Chưa commit.
+- ~10:40 — Đại Ca: *"tên nút t ok nhé, t đã điền mk luôn rồi"* ⇒ đổi nhãn thành **"Tháng | Ngày"** (kèm `title` giải thích), Babel ĐẠT.
+- ~10:45 — **M2/M4 DB thật** (`kiem_m2_bc018.py`: nạp CẢ bản mới lẫn `HEAD` trong cùng tiến trình, bỏ dòng tắt cổng 5050) — **ĐẠT HẾT**:
+  N1 theo tháng mới == cũ từng chữ JSON: T1–T9/2026 (tổng **310.058.331.121** — y số khớp file 05/11, 76 đơn vị; bỏ BNB 288.305.680.519) và T10–T11
+  (69.176.864.043, 77 đơn vị) · N2 T11 theo ngày: 30 cột, 75 đơn vị, **cộng 30 ngày == tháng 11 từng đơn vị (lệch 0)**, tổng 33.822.002.450 · T10–T11 61 cột:
+  từng đơn vị × từng tháng khớp (lệch 0) · N3 như trên với bỏ BNB · N4 62 ngày cho xem / 63 ngày 400 · N5 ô Khu vực `001` ở kiểu ngày: 1 nhóm, tổng ==
+  kiểu tháng · N8 tài khoản thường có BC018 ⇒ 200, không có ⇒ 403.
+  **N7 thời gian:** T11 theo ngày **3,2–4,0s** (theo tháng 1,7–2,6s) · T10–T11 theo ngày **5,0–5,6s** (theo tháng 2,4s) · theo tháng T1–T9 cũ 8,4s / mới 8,6s.
+  ⚠️ T10–T11 bỏ BNB **không đổi số** (cả bản cũ): kỳ này DB không còn phiếu BNB — không phải lỗi.
+  Mật khẩu `config.json` **ĐÃ XOÁ** lại (giữ server / user / database). Chưa commit.
+  ✏️ *Đính chính:* câu "DB không còn phiếu BNB" là suy ra — điều đo được chỉ là câu BNB (PS 511/521, `TRAN_ID='BNB'`) ra **0** cho T10–T11; chưa đếm số phiếu BNB.
+- ~10:38 — Đại Ca: *"làm theo bước đi m, bật bản thử t xem"* ⇒ bật **bản xem cổng 5051** (`server_xem_5051.py`: nạp `server.py` của repo, bỏ dòng
+  `kill_process_on_port(5050)`; DB thật, Đại Ca tự đăng nhập). Trang chủ có nút mới (kiểm bằng `title` "Mỗi ngày 1 cột…").
+  ⚠️ Lúc bật thấy **app EXE của Đại Ca (cổng 5050) đã tắt**. Mốc giờ: Claude Code tắt server thử 5052 + Chrome ngầm `chrome_cdp_*` ~10:20 — cùng lệnh đó
+  netstat vẫn thấy 5050 LISTENING (PID 14284); hồ sơ Chrome cửa sổ app (`%LOCALAPPDATA%\iPOS_Ledger_Studio\AppProfile`) ghi lần cuối **10:25:12** — lúc
+  đó Claude Code không chạy lệnh nào (đang chờ Đại Ca trả lời) ⇒ nhiều khả năng cửa sổ app được đóng tay; chưa xác định chắc.
+  ✏️ *Đính chính:* báo cáo M2 lúc ~10:30 ghi "app Đại Ca đang mở không bị tắt" — **sai**: lúc chạy M2 (~10:27) cổng 5050 đã không còn (netstat đầu lệnh rỗng).
+
+---
+
 ## 06/11/2026 (chiều) — Việc 58: ô "Loại trừ đơn vị" (mọi báo cáo) + "Loại trừ kho" (BC016, BC017) + "Chọn tất cả" mọi ô — ĐẶC TẢ cho Hades · 4 TAB · ⏳ BƯỚC 1
 
 **Đại Ca 06/11/2026:** *"Chổ bộ lọc cho t thêm cái chọn tất cả, với lại 1 ô loại ra đi, ví dụ thay vì t tích chọn xong t bỏ thì t sễ cùng ô loại trừ các kho

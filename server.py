@@ -9166,12 +9166,14 @@ BC018_DT_SQL = """CASE WHEN L.ACCOUNT_ID LIKE '511%' AND L.DEBIT_CREDIT = 'CRD'
                   ELSE 0 END"""
 BC018_TRAN_NOI_BO = 'BNB'      # SYS_TRAN "Bán hàng nội bộ" — gần như chỉ Kho Tổng 01
 BC018_TOI_DA_THANG = 36
+BC018_TOI_DA_NGAY = 62        # xem theo ngày (kieu=ngay): tối đa 2 tháng — Đại Ca chốt 01/12/2026
 
 
 @app.route("/api/dt_thuan_chi_nhanh")
 @with_db_lock
 def get_dt_thuan_chi_nhanh():
-    """BC018 — dòng = đơn vị (nhóm theo khu vực = đơn vị cha), cột = từng tháng trong kỳ. bo_bnb=1 ⇒ trừ bán hàng nội bộ."""
+    """BC018 — dòng = đơn vị (nhóm theo khu vực = đơn vị cha), cột = từng tháng trong kỳ (kieu=ngay: từng ngày, 01/12/2026).
+    bo_bnb=1 ⇒ trừ bán hàng nội bộ."""
     try:
         f_date = request.args.get("from_date")
         t_date = request.args.get("to_date")
@@ -9180,20 +9182,29 @@ def get_dt_thuan_chi_nhanh():
         org_ids = [v for v in request.args.get("org_ids", "").split(",") if v]
         kv_ids = {v.strip() for v in request.args.get("kv_ids", "").split(",") if v.strip()}
         bo_bnb = request.args.get("bo_bnb") == "1"
+        theo_ngay = request.args.get("kieu") == "ngay"          # mỗi ngày 1 cột; không gửi ⇒ theo tháng y như cũ
         tu = datetime.strptime(f_date, "%d/%m/%Y")
         den = datetime.strptime(t_date, "%d/%m/%Y")
         if den < tu:
             return jsonify({"status": "error", "message": "Đến ngày phải sau Từ ngày"}), 400
 
-        # Cột = MỌI tháng trong kỳ, kể cả tháng chưa có số (như file mẫu).
+        # Cột = MỌI tháng trong kỳ (theo ngày: MỌI ngày), kể cả cột chưa có số (như file mẫu). Khoá cột: (năm, tháng) | (năm, tháng, ngày).
         thang = []
-        y, m = tu.year, tu.month
-        while (y, m) <= (den.year, den.month):
-            thang.append((y, m))
-            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-        if len(thang) > BC018_TOI_DA_THANG:
-            return jsonify({"status": "error", "message": f"Kỳ báo cáo tối đa {BC018_TOI_DA_THANG} tháng"}), 400
-        mot_nam = len({a for a, _ in thang}) == 1
+        if theo_ngay:
+            if (den - tu).days + 1 > BC018_TOI_DA_NGAY:
+                return jsonify({"status": "error", "message": f"Xem theo ngày tối đa {BC018_TOI_DA_NGAY} ngày (2 tháng)"}), 400
+            d = tu
+            while d <= den:
+                thang.append((d.year, d.month, d.day))
+                d += timedelta(days=1)
+        else:
+            y, m = tu.year, tu.month
+            while (y, m) <= (den.year, den.month):
+                thang.append((y, m))
+                y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+            if len(thang) > BC018_TOI_DA_THANG:
+                return jsonify({"status": "error", "message": f"Kỳ báo cáo tối đa {BC018_TOI_DA_THANG} tháng"}), 400
+        mot_nam = len({k[0] for k in thang}) == 1
         cot = {k: i for i, k in enumerate(thang)}
 
         f_dt = tu.strftime("%Y%m%d")
@@ -9201,25 +9212,28 @@ def get_dt_thuan_chi_nhanh():
         _oc, _op = _org_filter_sql(org_ids, "L.ORGANIZATION_ID")   # quyền đơn vị + loại đơn vị ngoài cây
         org_where = (" AND " + _oc) if _oc else ""
         dk = "L.TRAN_DATE >= ? AND L.TRAN_DATE < ? AND (L.ACCOUNT_ID LIKE '511%' OR L.ACCOUNT_ID LIKE '521%')"
-        gom = " GROUP BY L.ORGANIZATION_ID, YEAR(L.TRAN_DATE), MONTH(L.TRAN_DATE)"
+        gom_cot = "YEAR(L.TRAN_DATE), MONTH(L.TRAN_DATE)" + (", DAY(L.TRAN_DATE)" if theo_ngay else "")
+        gom = " GROUP BY L.ORGANIZATION_ID, " + gom_cot
         params = [f_dt, t_dt] + list(_op)                         # đúng thứ tự dấu ? (Bẫy 5)
 
         so = {}   # đơn vị -> [số từng tháng]
 
         def cong(rows, dau):
-            for org, yy, mm, v in rows:
-                i = cot.get((int(yy), int(mm)))
+            for r in rows:
+                r = tuple(r)
+                org, v = r[0], r[-1]
+                i = cot.get(tuple(int(x) for x in r[1:-1]))
                 if i is None:
                     continue
                 o = (str(org) if org is not None else "").strip()
                 so.setdefault(o, [0.0] * len(thang))[i] += dau * float(v or 0)
 
         cur = get_connection().cursor()
-        cur.execute(f"SELECT L.ORGANIZATION_ID, YEAR(L.TRAN_DATE), MONTH(L.TRAN_DATE), SUM({BC018_DT_SQL}) "
+        cur.execute(f"SELECT L.ORGANIZATION_ID, {gom_cot}, SUM({BC018_DT_SQL}) "
                     f"FROM dbo.LEDGER L WITH (NOLOCK) WHERE {dk}{org_where}{gom}", params)
         cong(cur.fetchall(), 1)
         if bo_bnb:
-            cur.execute(f"SELECT L.ORGANIZATION_ID, YEAR(L.TRAN_DATE), MONTH(L.TRAN_DATE), SUM({BC018_DT_SQL}) "
+            cur.execute(f"SELECT L.ORGANIZATION_ID, {gom_cot}, SUM({BC018_DT_SQL}) "
                         f"FROM dbo.LEDGER L WITH (NOLOCK) WHERE L.TRAN_ID = ? AND {dk}{org_where}{gom}",
                         [BC018_TRAN_NOI_BO] + params)
             cong(cur.fetchall(), -1)
@@ -9255,7 +9269,11 @@ def get_dt_thuan_chi_nhanh():
         return jsonify({
             "status": "ok",
             "bo_bnb": bo_bnb,
-            "thang": [{"nam": a, "thang": b, "nhan": f"Tháng {b}" if mot_nam else f"T{b}/{a}"} for a, b in thang],
+            "kieu": "ngay" if theo_ngay else "thang",
+            # Cột thời gian (tên khoá "thang" giữ như cũ). Theo ngày: nhãn "01/11" (Đại Ca chốt 01/12/2026).
+            "thang": ([{"khoa": f"{k[0]}-{k[1]:02d}-{k[2]:02d}", "nam": k[0], "thang": k[1], "ngay": k[2],
+                        "nhan": f"{k[2]:02d}/{k[1]:02d}"} for k in thang] if theo_ngay else
+                      [{"khoa": f"{a}-{b:02d}", "nam": a, "thang": b, "nhan": f"Tháng {b}" if mot_nam else f"T{b}/{a}"} for a, b in thang]),
             "nhom": ket,
             "tong": {"so": [round(x, 2) for x in tong], "tong": round(sum(tong), 2)},
         })

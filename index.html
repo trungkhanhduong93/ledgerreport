@@ -1552,7 +1552,7 @@ window.showConnectionLost = function() {
             { id: 'BC015', name: 'BÁO CÁO BÁN HÀNG THEO NGUỒN ĐƠN', ten: 'Bán hàng theo nguồn đơn', mo_ta: 'Doanh thu theo nguồn đơn và đơn vị, chỉ chứng từ đã ghi sổ' },
             { id: 'BC016', name: 'BÁO CÁO NHẬP XUẤT TỒN NHÀ HÀNG', ten: 'Nhập xuất tồn nhà hàng', mo_ta: 'Nhập, xuất, tồn từng mặt hàng, gom theo nhóm hàng hoặc kho' },
             { id: 'BC017', name: 'BÁO CÁO BÁN HÀNG', ten: 'Báo cáo bán hàng', mo_ta: 'Chi tiết từng dòng hàng theo ngày, đơn vị, phiếu; lọc theo kho, nhóm hàng, đối tượng, công việc' },
-            { id: 'BC018', name: 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH', ten: 'Doanh thu thuần theo chi nhánh', mo_ta: 'Doanh thu thuần từng chi nhánh theo tháng, cộng theo khu vực' },
+            { id: 'BC018', name: 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH', ten: 'Doanh thu thuần theo chi nhánh', mo_ta: 'Doanh thu thuần từng chi nhánh theo tháng hoặc theo ngày, cộng theo khu vực' },
         ];
 
         // Chỉ tiêu LCTT trực tiếp (BC009) — Mẫu B03-DN. id rỗng = dòng tiêu đề (không in giá trị).
@@ -2576,7 +2576,7 @@ window.showConnectionLost = function() {
             );
         };
 
-        const ReportTab = ({ filters, setFilters, period, setPeriod, meta, onToggleFilter, activeDropdown, setActiveDropdown, reportData: initialReportData, loadReportData, loading, monthList, monthlyData: initialMonthlyData, jobList, jobData: initialJobData, reportType, setReportType, setPendingReportType, setShowClearModal, trialBalanceData, trialBalanceTotal, cashBookData, vatSalesTotals, vatSalesMode, setVatSalesMode, saleSourceTotals, saleSourceMode, setSaleSourceMode, bc18BoBnb = false, setBc18BoBnb, nxtData, nxtGroupBy, setNxtGroupBy, journalViewMode, setJournalViewMode, onExportSuccess, allowedReports = REPORT_TYPES, orgsLoc, bc17An0d, setBc17An0d, bc17Kieu, setBc17Kieu, bc17Xem, setBc17Xem, bc17AnCot = AN_MAC_DINH_BC017, setBc17AnCot, anCotBC = {}, setAnCotBC, laQuanTri = false, tkDonVi = null, napTkDonVi, tkLocDonVi = '', setTkLocDonVi }) => {
+        const ReportTab = ({ filters, setFilters, period, setPeriod, meta, onToggleFilter, activeDropdown, setActiveDropdown, reportData: initialReportData, loadReportData, loading, monthList, monthlyData: initialMonthlyData, jobList, jobData: initialJobData, reportType, setReportType, setPendingReportType, setShowClearModal, trialBalanceData, trialBalanceTotal, cashBookData, vatSalesTotals, vatSalesMode, setVatSalesMode, saleSourceTotals, saleSourceMode, setSaleSourceMode, bc18BoBnb = false, setBc18BoBnb, bc18Kieu = 'thang', setBc18Kieu, nxtData, nxtGroupBy, setNxtGroupBy, journalViewMode, setJournalViewMode, onExportSuccess, allowedReports = REPORT_TYPES, orgsLoc, bc17An0d, setBc17An0d, bc17Kieu, setBc17Kieu, bc17Xem, setBc17Xem, bc17AnCot = AN_MAC_DINH_BC017, setBc17AnCot, anCotBC = {}, setAnCotBC, laQuanTri = false, tkDonVi = null, napTkDonVi, tkLocDonVi = '', setTkLocDonVi }) => {
             const paperScrollRef = React.useRef(null);
             // Cấu hình cột 5 báo cáo (05/10/2026) — cột đang ẨN của từng báo cáo; chưa chỉnh ⇒ mặc định (đúng biểu mẫu cũ).
             const anBC = (bc) => anCotBC[bc] || AN_MAC_DINH_BC[bc] || [];
@@ -3665,6 +3665,15 @@ window.showConnectionLost = function() {
                                     onDoi={(k, an, x) => { setBc17Kieu(k); setBc17An0d(an); setBc17Xem(x); if (initialReportData && initialReportData.rows) loadReportData(1, { kieu: k, an0d: an, xem: x }); }} />
                             )}
                             {reportType === 'BC018' && (
+                                // Kiểu xem (Đại Ca chốt 01/12/2026): Tháng = mỗi tháng 1 cột (như cũ) · Ngày = mỗi ngày 1 cột, tối đa 62 ngày. Nhãn ngắn "Tháng | Ngày"
+                                // (Đại Ca chốt): "Theo tháng | Theo ngày" rộng 158px làm nút XEM rớt dòng 2 ở 1536px — đo 01/12/2026.
+                                // Có số liệu rồi thì đổi là tải lại luôn — giá trị MỚI đi qua modeArg { kieu18 } (bẫy stale closure BC014/BC015).
+                                <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0 h-[32px] items-center">
+                                    <button disabled={loading} onClick={() => { if (bc18Kieu === 'thang' || loading) return; setBc18Kieu('thang'); if (initialReportData && initialReportData.nhom) loadReportData(1, { kieu18: 'thang' }); }} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${bc18Kieu === 'thang' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-50`} title="Mỗi tháng 1 cột">Tháng</button>
+                                    <button disabled={loading} onClick={() => { if (bc18Kieu === 'ngay' || loading) return; setBc18Kieu('ngay'); if (initialReportData && initialReportData.nhom) loadReportData(1, { kieu18: 'ngay' }); }} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${bc18Kieu === 'ngay' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-50`} title="Mỗi ngày 1 cột (tối đa 62 ngày)">Ngày</button>
+                                </div>
+                            )}
+                            {reportType === 'BC018' && (
                                 // Bán hàng nội bộ (BNB) — Đại Ca chốt 05/11/2026: mặc định TÍNH như file mẫu; "Bỏ bán nội bộ" để xem doanh thu bán ra
                                 // ngoài. Có số liệu rồi thì đổi là tải lại luôn — giá trị MỚI đi qua modeArg (bẫy stale closure BC014/BC015).
                                 <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0 h-[32px] items-center">
@@ -4378,6 +4387,8 @@ window.showConnectionLost = function() {
                                         // xanh = cộng các chi nhánh bên dưới; TỔNG CỘNG tô vàng. Số âm trong ngoặc, 0 ⇒ "-" (formatNum — cùng định dạng file).
                                         const d18 = initialReportData || {};
                                         const th18 = d18.thang || [], nh18 = d18.nhom || [];
+                                        // Theo ngày (01/12/2026): ô 0 để TRỐNG (Đại Ca chốt) — 31 cột toàn "-" khó đọc; theo tháng giữ "-" như file mẫu.
+                                        const so18 = d18.kieu === 'ngay' ? (v => (Number(v) ? formatNum(v) : '')) : formatNum;
                                         let stt = 0;
                                         return (<>
                                             <thead>
@@ -4385,7 +4396,7 @@ window.showConnectionLost = function() {
                                                     <th className="text-center">STT</th>
                                                     <th className="text-center">Mã ĐV</th>
                                                     <th className="text-center">Tên chi nhánh</th>
-                                                    {th18.map(t => <th key={`${t.nam}-${t.thang}`} className="col-value">{t.nhan}</th>)}
+                                                    {th18.map(t => <th key={t.khoa} className="col-value">{t.nhan}</th>)}
                                                     <th className="col-value">Tổng cộng</th>
                                                 </tr>
                                             </thead>
@@ -4394,16 +4405,16 @@ window.showConnectionLost = function() {
                                                     <React.Fragment key={'kv' + n.kv}>
                                                         <tr className="dong-kv font-black">
                                                             <td colSpan={3}>{n.ten}</td>
-                                                            {n.so.map((v, i) => <td key={i} className="col-value">{formatNum(v)}</td>)}
-                                                            <td className="col-value">{formatNum(n.tong)}</td>
+                                                            {n.so.map((v, i) => <td key={i} className="col-value">{so18(v)}</td>)}
+                                                            <td className="col-value">{so18(n.tong)}</td>
                                                         </tr>
                                                         {n.dong.map(r => (
                                                             <tr key={r.org_id} className="hover:bg-slate-50">
                                                                 <td className="text-center">{++stt}</td>
                                                                 <td className="text-center">{r.org_id}</td>
                                                                 <td>{r.org_name}</td>
-                                                                {r.so.map((v, i) => <td key={i} className="col-value">{formatNum(v)}</td>)}
-                                                                <td className="col-value font-bold">{formatNum(r.tong)}</td>
+                                                                {r.so.map((v, i) => <td key={i} className="col-value">{so18(v)}</td>)}
+                                                                <td className="col-value font-bold">{so18(r.tong)}</td>
                                                             </tr>
                                                         ))}
                                                     </React.Fragment>
@@ -4414,8 +4425,8 @@ window.showConnectionLost = function() {
                                                 {nh18.length > 0 && d18.tong && (
                                                     <tr className="dong-tong font-black">
                                                         <td colSpan={3} className="text-center uppercase">Tổng cộng</td>
-                                                        {d18.tong.so.map((v, i) => <td key={i} className="col-value">{formatNum(v)}</td>)}
-                                                        <td className="col-value">{formatNum(d18.tong.tong)}</td>
+                                                        {d18.tong.so.map((v, i) => <td key={i} className="col-value">{so18(v)}</td>)}
+                                                        <td className="col-value">{so18(d18.tong.tong)}</td>
                                                     </tr>
                                                 )}
                                             </tbody>
@@ -7236,6 +7247,7 @@ window.showConnectionLost = function() {
         const [saleSourceTotals, setSaleSourceTotals] = useState(null);      // BC015: dòng tổng cộng
         const [saleSourceMode, setSaleSourceMode] = useState('summary');     // BC015: 'summary' | 'detail'
         const [bc18BoBnb, setBc18BoBnb] = useState(false);              // BC018: true = bỏ bán hàng nội bộ (BNB)
+        const [bc18Kieu, setBc18Kieu] = useState('thang');              // BC018: 'thang' | 'ngay' (mỗi ngày 1 cột — 01/12/2026)
         const [nxtData, setNxtData] = useState(null);                        // BC016: {columns, groups, grand, pagination}
         const [nxtGroupBy, setNxtGroupBy] = useState('class');               // BC016: 'class' (nhóm hàng) | 'warehouse' (kho)
         const [bc17An0d, setBc17An0d] = useState(false);                     // BC017: tick "Ẩn dòng 0 đồng" (mặc định hiện, như iPOS)
@@ -9431,7 +9443,8 @@ window.showConnectionLost = function() {
                     } else if (reportType === 'BC018') {
                         // modeArg { boBnb } = giá trị MỚI của nút bán nội bộ (state vừa set chưa vào closure — bẫy stale closure BC014/BC015).
                         const boBnb = (modeArg && typeof modeArg === 'object' && modeArg.boBnb !== undefined) ? modeArg.boBnb : bc18BoBnb;
-                        const q2 = new URLSearchParams({ ...thamSoLoaiTru(filters), from_date: filters.from_date, to_date: filters.to_date, org_ids: filters.org_ids.join(','), kv_ids: (filters.kv_ids || []).join(','), bo_bnb: boBnb ? '1' : '0' });
+                        const kieu18 = (modeArg && typeof modeArg === 'object' && modeArg.kieu18 !== undefined) ? modeArg.kieu18 : bc18Kieu;
+                        const q2 = new URLSearchParams({ ...thamSoLoaiTru(filters), from_date: filters.from_date, to_date: filters.to_date, org_ids: filters.org_ids.join(','), kv_ids: (filters.kv_ids || []).join(','), bo_bnb: boBnb ? '1' : '0', kieu: kieu18 });
                         const r = await fetch(`/api/dt_thuan_chi_nhanh?${q2.toString()}`, { signal: abortRef.current.signal });
                         if (r.status === 401) { setIsLoggedIn(false); return; }
                         const res = await r.json();
@@ -11709,6 +11722,8 @@ window.showConnectionLost = function() {
                                 setSaleSourceMode={setSaleSourceMode}
                                 bc18BoBnb={bc18BoBnb}
                                 setBc18BoBnb={setBc18BoBnb}
+                                bc18Kieu={bc18Kieu}
+                                setBc18Kieu={setBc18Kieu}
                                 nxtData={nxtData}
                                 nxtGroupBy={nxtGroupBy}
                                 setNxtGroupBy={setNxtGroupBy}

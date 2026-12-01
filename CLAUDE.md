@@ -2,6 +2,9 @@
 
 > Mọi agent AI (Claude Code, Gemini, Cursor, Copilot, Antigravity…) và mọi dev mới **đọc file này trước**.
 > `GEMINI.md` và `AGENTS.md` chỉ là con trỏ về đây — đừng viết nội dung khác vào đó.
+> 🆕 **01/12/2026 — Việc 59: BC018 thêm kiểu xem "Ngày"** (nút **Tháng | Ngày**, mỗi ngày 1 cột `01/11`, tối đa 62 ngày, ô 0 để trống) — Claude Code
+> tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.15` 01/12/2026**. Xem § 1.2 *BC018* +
+> `THAO_LUAN.md` mục 01/12.
 > 🆕 **13/11/2026 — Việc 58: ô "Loại trừ đơn vị" (mọi báo cáo) + "Loại trừ kho" (BC016, BC017) + "Chọn tất cả" mọi ô của Báo cáo TC** — Hades G + 9/12 H (06/11),
 > Claude Code áp nốt 21 điểm (13/11, Đại Ca chọn) + sửa khoá 2 bộ nhớ đệm M2 bắt được; ✅ M1 + giao diện + **M2 DB thật đạt** · 🚀 **phát hành `v2.1.14` 13/11/2026**
 > (Đại Ca chốt) — ✅ **`Latest`, EXE máy Đại Ca = file CI** (thay trực tiếp, chưa mở thử). Xem § 1.1 *Ô "Loại trừ đơn vị"…* + `THAO_LUAN.md` mục 06/11 chiều.
@@ -41,7 +44,7 @@
 > § 1.1 *Cột của 9 bảng* + nhật ký việc 50.
 > ✅ **v2.1.2 — ĐÃ PHÁT HÀNH 06/10/2026, `Latest`, EXE máy Đại Ca = file CI** (cột ghim phải hụt 4px khi cuộn chạm cuối). Mục nhật ký *06/10/2026 — Phát hành v2.1.2*.
 > ✅ **v2.1.1 — 05/10/2026** (BC017 + việc 50). Mục nhật ký *05/10/2026 (khuya) — Phát hành v2.1.1*.
-> Cập nhật gần nhất: **13/11/2026** · **Bản mới nhất: `v2.1.14`** · `v2.1.0` (= code `v2.0.9`, Đại Ca chốt lên 2.1 — xem dòng ✅ v2.0.9 ngay dưới) · v2.0.6: **việc 41** đồng hồ đếm ngược khi xuất Excel Nhật ký chung
+> Cập nhật gần nhất: **01/12/2026** · **Bản mới nhất: `v2.1.15`** · `v2.1.0` (= code `v2.0.9`, Đại Ca chốt lên 2.1 — xem dòng ✅ v2.0.9 ngay dưới) · v2.0.6: **việc 41** đồng hồ đếm ngược khi xuất Excel Nhật ký chung
 > (đo + thử giao diện trên DB thật; bắt được lỗi làm hỏng hẳn xuất Excel chi tiết — **Bẫy 31**) + **việc 42** đăng nhập nhanh không
 > còn đá người ra khi Google chỉ là chưa trả lời được. Mục nhật ký *29/09/2026 — Phát hành v2.0.6*. EXE trên máy Đại Ca = đúng file CI.
 > Mục *28/09/2026 (khuya)*: **Đại Ca giữ Google Sheet, không chuyển Supabase** — đọc lý do trước khi đề xuất lại.
@@ -600,7 +603,7 @@ Nguồn `dbo.PO` + `dbo.PO_DETAIL` (**không có view**). 2026: 4.217 phiếu / 
 | BC015 | Bán hàng theo nguồn đơn | `/api/sale_by_source` | SALE_VIEW (`STATUS='POSTED'`, **bỏ `TRAN_ID='XDCNB'`** từ 06/11/2026) ⋈ DM_EXTRA_2 (nguồn đơn = `EXTRA_ID_2`) ⋈ DM_ORGANIZATION; `mode=summary`/`detail` (thêm dòng theo ngày); ô **Nguồn đơn** `source_ids` (mã giả `(TRONG)` = nguồn trống) |
 | BC016 | Nhập xuất tồn nhà hàng | `/api/nxt` | WAREHOUSE_VIEW + DM_ITEM / DM_WAREHOUSE / DM_ITEM_CLASS / SYS_TRAN; nhập–xuất trong kỳ là **cột động theo `TRAN_ID`**; `group_by=class`/`warehouse`; ô **Kho** `wh_ids` + **Hàng hoá** `item_ids` (06/11/2026) |
 | BC017 | **Báo cáo bán hàng** (mẫu iPOS "3.1", để **đối chiếu doanh thu**) | `/api/sale_detail` (+ `/export`) | SALE_VIEW (`POSTED`, mặc định **`TRAN_ID IN ('BHVAT','BHK')`**); 3 kiểu xem (Đơn vị · Đơn vị→Ngày · Đơn vị→Nguồn đơn) × Chi tiết / Tổng hợp; **8 cột tiền = đúng bộ BC015**; cột cấu hình được |
-| BC018 | **Doanh thu thuần theo chi nhánh** (theo file Excel Đại Ca lập 03/11/2026) | `/api/dt_thuan_chi_nhanh` | LEDGER (PS Có 511 − PS Nợ 521, bỏ kết chuyển) × tháng; nhóm = đơn vị cha `DM_ORGANIZATION`; `bo_bnb=1` trừ bán hàng nội bộ (câu riêng) |
+| BC018 | **Doanh thu thuần theo chi nhánh** (theo file Excel Đại Ca lập 03/11/2026) | `/api/dt_thuan_chi_nhanh` | LEDGER (PS Có 511 − PS Nợ 521, bỏ kết chuyển) × tháng (`kieu=ngay`: × ngày, tối đa 62 ngày); nhóm = đơn vị cha `DM_ORGANIZATION`; `bo_bnb=1` trừ bán hàng nội bộ (câu riêng) |
 
 #### BC018 — Doanh thu thuần theo chi nhánh *(việc 56, Đại Ca chốt 05/11/2026 — chi tiết + số đo: `THAO_LUAN.md` mục 05/11)*
 
@@ -616,6 +619,13 @@ Nguồn `dbo.PO` + `dbo.PO_DETAIL` (**không có view**). 2026: 4.217 phiếu / 
   Quyền đơn vị đi qua `_org_filter_sql` cho **cả** câu BNB.
 - Giao diện: bảng `bc018-table` (dòng khu vực `#DCE9F5`, tổng `#FFF2CC` — y file mẫu, xuất Excel giữ màu); ⚠️ phải đè `.col-value { width: 130px }`
   chung (`width: auto`) không là cả năm rộng 2.052px. Ở 1366px cột trái mở rộng, cụm nút rớt dòng 2 — **y BC017**, thu gọn cột thì 1 dòng.
+- **Kiểu xem Theo tháng | Theo ngày** *(việc 59, Đại Ca chốt 01/12/2026 — `THAO_LUAN.md` mục 01/12)*: tham số **`kieu=ngay`** ⇒ mỗi ngày 1 cột (nhãn
+  `01/11`), **tối đa 62 ngày** (`BC018_TOI_DA_NGAY`), ngày không có số **giữ cột, ô để TRỐNG** (theo tháng vẫn "-" như file mẫu — hàm `so18`).
+  Máy chủ chỉ thêm `DAY(L.TRAN_DATE)` vào SELECT + GROUP BY của **cả 2 câu** (vẫn đúng `IX_LEDGER_ACC_DATE`, vẫn không nhắc `TRAN_ID`); không gửi
+  `kieu` ⇒ câu SQL + JSON **y hệt bản cũ** (chỉ thêm `kieu` + `khoa` từng cột). Khoá JSON `thang` = "cột thời gian" (cả kiểu ngày);
+  ⛔ khoá `<th>` dùng `t.khoa` — khoá cũ `${t.nam}-${t.thang}` trùng nhau khi theo ngày. Giá trị nút mới đi qua `modeArg.kieu18` (stale closure).
+  ⚠️ Nhãn nút **"Tháng | Ngày"** (108px, Đại Ca chốt): bản "Theo tháng | Theo ngày" rộng 158px làm nút XEM rớt dòng 2 ở **1536px** (đo 01/12/2026)
+  — đừng đổi nhãn dài lại khi chưa đo.
 
 #### BC017 — Báo cáo bán hàng *(thêm 02–04/10/2026, Đại Ca chốt theo ảnh mẫu iPOS — chi tiết: nhật ký việc 49)*
 

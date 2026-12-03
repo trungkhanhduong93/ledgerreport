@@ -16,6 +16,77 @@
 
 ---
 
+## 03/12/2026 — Việc 60: BC019 · Báo cáo bán hàng (Doanh thu nguyên) — đơn vị × nguồn đơn — ĐẶC TẢ · Claude Code tự làm
+
+**Đại Ca 03/12/2026:** *"T muốn tạo 1 báo cáo mới, dữ liệu lấy theo báo cáo BC015, nhưng các cột sẽ ẩn đi, chỉ thể hiện cột tiền hàng và cột đó sẽ
+liệt kê theo nguồn đơn (EXTRA_ID_2), mỗi nguồn sẽ là 1 cột và là số tổng của nguồn đó, các dòng sẽ được group theo đơn vị. Thêm điều kiện là cho phép
+chọn thêm các cột thể hiện thêm, các cột đó vẫn lấy số liệu theo nguồn đơn"*. Chốt (trả lời câu hỏi của Claude Code):
+- Bảng **kiểu A**: hàng tiêu đề 1 = tên nguồn đơn, hàng 2 = loại tiền đang hiện dưới mỗi nguồn (Đại Ca gửi ảnh chọn).
+- Dòng = đơn vị, **danh sách phẳng** (không gom khu vực), dòng tổng cộng cuối.
+- Tên **BC019 · Báo cáo bán hàng (Doanh thu nguyên)**. **Claude Code tự làm** (Đại Ca chọn).
+
+**Thiết kế (Claude Code đọc code trước):**
+- Số = **đúng câu SQL BC015 kiểu Tổng hợp** (`SALE_VIEW`, `POSTED`, bỏ `XDCNB`, quyền đơn vị + ô Đơn vị + Loại trừ đơn vị qua `_org_filter_sql`, ô Nguồn
+  đơn kể cả mục "Không có nguồn đơn") — tách thành hàm dùng chung **`_bc015_truy_van`**, BC015 gọi lại y cũ ⇒ hai báo cáo không bao giờ lệch điều kiện.
+  Câu BC015 sau khi tách phải **trùng từng byte** câu cũ (kiểm). BC019 xoay ở Python: ô (đơn vị, nguồn) = dòng đơn vị dưới nguồn đó của BC015.
+- Route mới **`/api/dt_nguyen_nguon_don`** → khai `PERM_ROUTE_STATIC` = `BC019` (Bẫy 30) + `PERM_REPORTS` lên `range(1, 20)` (thiếu là nhân viên được tick
+  BC019 vẫn bị lọc mất quyền ở `_current_perms`).
+- JSON: `nguon` [{id, ten}] theo thứ tự BC015 (mã tăng dần, "Không có nguồn đơn" cuối) · `dong` [{org_id, org_name, o: {mã nguồn: {8 khoá tiền}} (chỉ ô
+  khác 0), tong}] xếp theo mã đơn vị · `tong` {o, tong}. Ẩn nguồn có tổng 8 cột = 0 và đơn vị toàn 0 (y luật ẩn của BC015).
+- Giao diện: cột tiền = **Cấu hình cột** chung (`COT_BC015`, nhớ `lr_cot_BC019`), **mặc định chỉ Tiền hàng** (`AN_MAC_DINH_BC.BC019` = 7 cột còn lại),
+  còn 1 cột thì khoá (luật sẵn của `CauHinhCot`). Đổi cột chỉ vẽ lại — máy chủ đã trả đủ 8 khoá. Cột cuối nhóm **Tổng cộng** (mỗi loại tiền 1 ô).
+  Ô 0 để **trống** (bảng thưa — cùng cách BC018 xem theo ngày). Ô lọc: Nguồn đơn + Đơn vị (+ Loại trừ đơn vị). Xuất Excel chụp bảng (`exportReportXls`).
+
+**Ca nghiệm thu:** N1 BC015 sau khi tách: câu SQL + tham số + JSON y hệt bản cũ (DB giả + DB thật) · N2 DB thật: mọi ô BC019 = dòng đơn vị dưới nguồn tương
+ứng của BC015, đủ 8 cột; tổng = BC015 · N3 lọc Nguồn đơn (kể cả "Không có nguồn đơn") / Đơn vị / Loại trừ đơn vị khớp BC015 cùng lọc · N4 tài khoản thường
+có BC019 ⇒ 200, không có ⇒ 403 · N5 giao diện 1536px: mặc định 1 tầng số Tiền hàng, tick thêm cột ⇒ mỗi nguồn tách cột, Excel đúng cột đang hiện.
+
+**Nhật ký chạy 03/12/2026 (Claude Code):**
+- Script vá `va_bc019.py` (scratchpad phiên 865f0d03 — khớp nguyên khối + `assert` đúng 1 chỗ; khối BC015 tách bằng mốc đầu / cuối, dòng trong chuỗi SQL
+  không thụt lại): **4 điểm `server.py` + 20 điểm `index.html`**. Chạy trên bản sao ngoài repo trước, rồi áp repo — SHA hai bên trùng nhau.
+- **M1 ĐẠT**: Babel JSX · `ast` không trùng tên hàm · hàm 220 → 222 (`_bc015_truy_van`, `get_dt_nguyen_nguon_don`), route 81 → 82, không mất gì · quét
+  Bẫy 30 ra `[]` · `PERM_REPORTS` có BC019.
+- **DB giả (`kiem_bc019_gia.py`, không `import server`) 65/65 ĐẠT**: N1 BC015 cũ == mới **48/48 tổ hợp** (tổng hợp / chi tiết × 4 kiểu lọc nguồn × có / không
+  đơn vị × 3 cỡ trang): câu SQL từng byte + tham số + JSON · N2/N3 8 tổ hợp lọc: mọi ô × 8 cột = BC015, thứ tự nguồn, tổng, cột / dòng Tổng cộng · N4 luật ẩn
+  (nguồn +300 −300 ẩn, đơn vị chỉ ô 0 không dòng, "Không có nguồn đơn" đứng cuối, mã thiếu danh mục ⇒ tên = mã, ô chỉ Voucher ≠ 0 vẫn gửi, số âm giữ dấu) · N5 thiếu ngày ⇒ 400.
+- **Giao diện DB giả** (`server_thu_bc019.py` cổng 5052 — không tắt 5050; `cdp_bc019.py` Chrome ngầm): 1536px + 1366px hàng nút một dòng · mặc định 12 nguồn × Tiền
+  hàng, **338/338 ô khớp JSON** · tick Doanh thu + Tổng tiền ⇒ **không gọi lại máy chủ**, mỗi nguồn ×3 cột, bảng 3.832px cuộn ngang trong khổ giấy (như BC018 theo
+  ngày) · ô Tiền hàng khoá khi còn 1 cột · Excel 42 cột, tiêu đề gộp ô đúng (STT/Mã ĐV/Tên ↓2, nguồn ×3), khổ ngang + vừa 1 trang ngang · không lỗi JS, không hộp
+  thoại · tài khoản thường tick BC019 ⇒ 200, chỉ BC015 + BC018 ⇒ 403. Server 5052 đã tắt.
+- ⏳ **M2 DB thật** (`kiem_m2_bc019.py`): chờ Đại Ca điền mật khẩu SQL vào `config.json` + VPN.
+- ~17:00 Đại Ca điền mật khẩu ⇒ **M2 lần 1 trên T11/2026: 8 ca lệch đúng 1 ô** (cả N1 BC015 cũ ≠ mới). Dò (`do_lech_t11.py`): gọi **BC015 bản CŨ** 3 lần cách
+  ~27s ⇒ Tiền hàng T11 tự tăng 41.666.668.845 → 41.667.428.845 → 41.667.708.845 (đơn vị 42 + 47, nguồn `10000169`) ⇒ **T11 đang có người nhập, không phải lỗi
+  code**. ⇒ So lại trên tháng đã đứng yên.
+- **M2/M4 DB thật T10 + T09/2026 ĐẠT HẾT**: N1 BC015 mới == cũ (tổng hợp 451 dòng + chi tiết 11.238 dòng) · N2 T10 77 đơn vị × 16 nguồn = 435 ô, T09 76 × 14 = 416 ô
+  × 8 cột == BC015, thứ tự nguồn + tổng 8 cột + cột / dòng Tổng cộng (T10 Tiền hàng 42.983.490.451 · Doanh thu 39.802.847.279) · N3 lọc 2 nguồn + trống / chỉ
+  trống / 3 đơn vị / loại trừ 2 đơn vị khớp BC015 · N4 tài khoản thường 200 / 403 · tốc độ BC019 ~6,8–6,9s = BC015 tổng hợp.
+- **Thấy trên DB thật: hai mã nguồn khác nhau cùng tên** — `RYO` (mã trên chứng từ, không có trong danh mục ⇒ tên = mã) và `SOURCE-0L4H` (danh mục đặt tên "RYO");
+  T11 thêm `SO` và `10000134` (tên "SO"). Hai cột cùng nhãn ⇒ dễ lẫn ⇒ Claude Code sửa: tên trùng thì **kèm mã trong ngoặc** (`tenNg19`, chỉ giao diện). Babel ĐẠT.
+- Bản thử cho Đại Ca xem: `server_xem_5051.py` (code repo, DB thật, Đại Ca tự đăng nhập, không tắt 5050) — `http://127.0.0.1:5051`.
+
+**Đợt 2 — Đại Ca xem bản thử 03/12/2026 (gửi 2 ảnh):** *"Cho thêm điều kiện là lấy số liệu kho tổng hay không là được"* (ảnh: dòng 01 Kho Tổng toàn ô trống ở
+các cột nguồn) · *"ngoài đây cho t thêm cách diễn giải báo cáo lấy số liệu công thức gì … thể hiện ngắn gọn dễ hiểu thôi"* (ảnh: thẻ BC018 + BC019 trên trang liệt kê).
+- Đo DB thật trước: đơn vị tên "kho" chỉ có **01 Kho Tổng - Hồ Chí Minh** + **78 Kho tổng - Hà Nội**; từ 2025 chỉ 01 có số bán (2026: BNB 21,75 tỷ + BH 0,45 tỷ), **toàn
+  bộ ở nguồn trống** ⇒ cột "Không có nguồn đơn"; 78 chưa có số.
+- Claude Code làm (`va_bc019_2.py`, 4 điểm `server.py` + 10 điểm `index.html`):
+  - Nút **Gồm kho tổng | Bỏ kho tổng** (cạnh ô chọn báo cáo, như nút bán nội bộ BC018), **mặc định Gồm** (= số BC015). Tham số `bo_kho_tong=1` ⇒ bỏ đơn vị
+    kho tổng **ở Python trước khi cộng** (câu SQL không đổi). Kho tổng nhận theo **TÊN** đơn vị bắt đầu "Kho tổng" (`_la_kho_tong`, NFC + casefold) — không ghi
+    cứng mã, kho tổng mở sau tự vào. Giấy + file Excel thêm dòng "Có / Không tính số liệu kho tổng".
+  - Thẻ báo cáo có dòng **"Cách tính:"** (khoá mới `cach_tinh` trong `REPORT_TYPES`, chỉ BC018 + BC019; báo cáo khác không có khoá ⇒ thẻ y cũ):
+    BC018 *"Phát sinh Có TK 511 − phát sinh Nợ TK 521, không tính bút toán kết chuyển"* · BC019 *"Cộng tiền trên chứng từ bán hàng đã ghi sổ, không tính phiếu
+    điều chuyển nội bộ — cùng số BC015"*.
+- Kiểm: Babel + `ast` ĐẠT · DB giả **N1 48/48 + N6 nút kho tổng 5/5 ĐẠT** · giao diện 5052: thẻ có dòng Cách tính (hàng thẻ cuối cao 198px), nút gửi đúng
+  `bo_kho_tong` 0 / 1 / 0, bỏ ⇒ mất dòng 01, dòng giấy + Excel đổi theo, không lỗi JS · 1536px hàng nút một dòng; **1366px cột trái mở rộng ⇒ Xem / Xuất rớt
+  dòng 2** (y BC017 / BC018) · **DB thật T10 + T09 ĐẠT**: không gửi == `bo_kho_tong=0`; bỏ ⇒ đúng 1 dòng 01 mất, 76 / 75 dòng còn lại y hệt, tổng giảm đúng phần
+  kho tổng (T10 −44.569.620, T09 −2.318.162.779).
+- ⚠️ Lúc áp đợt 2 thấy **app 5050 của Đại Ca không còn chạy** — mọi lệnh Claude Code chạy đều bỏ dòng `kill_process_on_port(5050)`, chỉ tắt 2 server thử của mình
+  (5052, 5051) ⇒ chưa rõ ai / lúc nào tắt, đã báo Đại Ca. Bản thử 5051 khởi động lại với code đợt 2 (Đại Ca phải đăng nhập lại).
+
+**03/12/2026 — Đại Ca xem bản thử đợt 2: *"ok rồi, phát hành đi"* ⇒ 🚀 phát hành `v2.1.16`.** Tắt 5051; mật khẩu `config.json` đã xoá (giữ server / user /
+database); CO_GI_MOI + version 2.1.16 + NHAT_KY + CLAUDE.md § 1.2 *BC019*. Kết quả Actions + EXE: ghi ở NHAT_KY.
+
+---
+
 ## 01/12/2026 — Việc 59: BC018 thêm kiểu xem "Theo ngày" (mỗi ngày 1 cột) — ĐẶC TẢ · ⏳ chờ Đại Ca chọn người áp
 
 **Đại Ca 01/12/2026:** *"ở báo cáo BC018 t đang xem theo cơ chế là 1 tháng sẽ là 1 cột và các cửa hàng phát sinh là 1 dòng … t muốn có thêm 1

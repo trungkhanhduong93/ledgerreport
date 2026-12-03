@@ -184,6 +184,27 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 
 ---
 
+## 03/12/2026 — Việc 60: BC019 · Báo cáo bán hàng (Doanh thu nguyên) — đơn vị × nguồn đơn · ✅ M1 + giao diện + M2/M4 DB thật · 🚀 phát hành v2.1.16
+
+> 🚀 **Phát hành `v2.1.16`** — Đại Ca xem bản thử 5051 (2 đợt) rồi chốt *"ok rồi, phát hành đi"* (03/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.15 → 2.1.16.
+> ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+
+Đại Ca 03/12/2026: *"T muốn tạo 1 báo cáo mới, dữ liệu lấy theo báo cáo BC015 … mỗi nguồn sẽ là 1 cột và là số tổng của nguồn đó, các dòng sẽ được group
+theo đơn vị … cho phép chọn thêm các cột thể hiện thêm"*. Chốt: bảng **kiểu A** (nguồn ở trên, cột tiền ở dưới), dòng đơn vị **phẳng**, tên **BC019 · Báo cáo
+bán hàng (Doanh thu nguyên)**, **Claude Code tự làm**. Xem bản thử ⇒ thêm nút **Gồm / Bỏ kho tổng** + dòng **"Cách tính:"** trên thẻ BC018 / BC019.
+Đặc tả + nhật ký chạy: `THAO_LUAN.md` mục *03/12/2026 — Việc 60*; luật: CLAUDE.md § 1.2 *BC019*.
+- Máy chủ: hàm dùng chung `_bc015_truy_van` (câu SQL BC015 trùng từng byte bản cũ) + route `/api/dt_nguyen_nguon_don` + `PERM_REPORTS` lên BC019 + `_la_kho_tong`
+  (kho tổng nhận theo tên). Giao diện: bảng `bc019-table`, Cấu hình cột dùng `COT_BC015` (mặc định chỉ Tiền hàng), nút kho tổng, khoá `cach_tinh` trên thẻ.
+- **Kiểm:** M1 (ast, Babel, quét Bẫy 30 `[]`) · DB giả: BC015 cũ == mới 48/48 tổ hợp + BC019 / kho tổng ĐẠT · giao diện 1536 + 1366px (338/338 ô khớp JSON, Excel
+  42 cột gộp tiêu đề đúng) · **M2/M4 DB thật T09 + T10 ĐẠT HẾT**: BC015 mới == cũ · mọi ô × 8 cột BC019 == BC015 (435 / 416 ô) · lọc nguồn / đơn vị / loại trừ ·
+  bỏ kho tổng giảm đúng phần kho tổng (T10 −44.569.620, T09 −2.318.162.779) · tài khoản thường 200 / 403. Tốc độ ~7s / tháng = BC015.
+  ⚠️ T11 không dùng để so: đang có người nhập (BC015 bản cũ gọi 3 lần, Tiền hàng tự tăng).
+- Mật khẩu SQL trong `config.json` **đã xoá** sau khi kiểm.
+- ⚠️ App EXE Đại Ca (5050) tắt trong buổi chiều 03/12 — Claude Code không tắt (mọi lệnh bỏ `kill_process_on_port(5050)`), chưa rõ nguyên nhân.
+- ⏭️ Đại Ca tick quyền **BC019** cho chức vụ nhân viên ở tab Phân quyền (Google tự tạo cột cho mã mới — Bẫy 22). ADMIN tự có.
+
+---
+
 ## 01/12/2026 — Việc 59: BC018 thêm kiểu xem "Ngày" (mỗi ngày 1 cột) · ✅ M1 + giao diện + M2/M4 DB thật · 🚀 phát hành v2.1.15
 
 > 🚀 **Phát hành `v2.1.15`** — Đại Ca xem bản thử 5051 rồi chốt *"ok rồi"* (01/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.14 → 2.1.15.

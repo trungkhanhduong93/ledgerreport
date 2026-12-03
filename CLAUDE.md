@@ -2,6 +2,9 @@
 
 > Mọi agent AI (Claude Code, Gemini, Cursor, Copilot, Antigravity…) và mọi dev mới **đọc file này trước**.
 > `GEMINI.md` và `AGENTS.md` chỉ là con trỏ về đây — đừng viết nội dung khác vào đó.
+> 🆕 **03/12/2026 — Việc 60: BC019 · Báo cáo bán hàng (Doanh thu nguyên)** = đơn vị × nguồn đơn (số y BC015, mặc định chỉ Tiền hàng, Cấu hình cột thêm
+> 7 cột tiền) + nút **Gồm / Bỏ kho tổng** + dòng **"Cách tính:"** trên thẻ BC018 / BC019 — Claude Code tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB
+> thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.16` 03/12/2026**. Xem § 1.2 *BC019* + `THAO_LUAN.md` mục 03/12.
 > 🆕 **01/12/2026 — Việc 59: BC018 thêm kiểu xem "Ngày"** (nút **Tháng | Ngày**, mỗi ngày 1 cột `01/11`, tối đa 62 ngày, ô 0 để trống) — Claude Code
 > tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.15` 01/12/2026**. ✅ **`Latest`, EXE máy Đại Ca = file CI**
 > (thay trực tiếp, chưa mở thử). Xem § 1.2 *BC018* +
@@ -45,7 +48,7 @@
 > § 1.1 *Cột của 9 bảng* + nhật ký việc 50.
 > ✅ **v2.1.2 — ĐÃ PHÁT HÀNH 06/10/2026, `Latest`, EXE máy Đại Ca = file CI** (cột ghim phải hụt 4px khi cuộn chạm cuối). Mục nhật ký *06/10/2026 — Phát hành v2.1.2*.
 > ✅ **v2.1.1 — 05/10/2026** (BC017 + việc 50). Mục nhật ký *05/10/2026 (khuya) — Phát hành v2.1.1*.
-> Cập nhật gần nhất: **01/12/2026** · **Bản mới nhất: `v2.1.15`** · `v2.1.0` (= code `v2.0.9`, Đại Ca chốt lên 2.1 — xem dòng ✅ v2.0.9 ngay dưới) · v2.0.6: **việc 41** đồng hồ đếm ngược khi xuất Excel Nhật ký chung
+> Cập nhật gần nhất: **03/12/2026** · **Bản mới nhất: `v2.1.16`** · `v2.1.0` (= code `v2.0.9`, Đại Ca chốt lên 2.1 — xem dòng ✅ v2.0.9 ngay dưới) · v2.0.6: **việc 41** đồng hồ đếm ngược khi xuất Excel Nhật ký chung
 > (đo + thử giao diện trên DB thật; bắt được lỗi làm hỏng hẳn xuất Excel chi tiết — **Bẫy 31**) + **việc 42** đăng nhập nhanh không
 > còn đá người ra khi Google chỉ là chưa trả lời được. Mục nhật ký *29/09/2026 — Phát hành v2.0.6*. EXE trên máy Đại Ca = đúng file CI.
 > Mục *28/09/2026 (khuya)*: **Đại Ca giữ Google Sheet, không chuyển Supabase** — đọc lý do trước khi đề xuất lại.
@@ -314,7 +317,7 @@ không mạng, không phải sửa `release.yml`.
 
 ⛔ **Thêm tab danh sách mới thì gắn vào `PHAN_HE`.** Quên thì nó tự rơi vào phân hệ **"Khác"** — cố
 ý để lộ ra, đừng "dọn" nhánh đó đi (cùng bài học Bẫy 22). Báo cáo mới thì chỉ cần thêm vào
-`REPORT_TYPES` (nhớ `ten` + `mo_ta`), trang liệt kê tự hiện.
+`REPORT_TYPES` (nhớ `ten` + `mo_ta`; thêm `cach_tinh` nếu muốn dòng "Cách tính:" trên thẻ), trang liệt kê tự hiện.
 **Hàng điều kiện báo cáo = ô "Thời gian" gộp + tối đa 3 ô lọc + nút phễu "Bộ lọc nâng cao" + nút
 tải xuống** (Đại Ca chốt 25/09/2026). Ô **Thời gian** (`OThoiGian`) gộp Kỳ + Từ ngày + Đến ngày, luôn
 ở ngoài. Bấm vào: cột trái **chỉ 5 chế độ** Chọn ngày · tuần · tháng · quý · năm (**không có phím tắt**
@@ -583,7 +586,7 @@ Nguồn `dbo.PO` + `dbo.PO_DETAIL` (**không có view**). 2026: 4.217 phiếu / 
 
 ⛔ **CỐ Ý KHÔNG có cột "đã có phiếu mua hàng chưa"** — xem **Bẫy 20**.
 
-### 1.2 Ma trận báo cáo — **BC001 → BC018**
+### 1.2 Ma trận báo cáo — **BC001 → BC019**
 
 | Mã | Tên | Endpoint | Nguồn |
 |---|---|---|---|
@@ -601,10 +604,11 @@ Nguồn `dbo.PO` + `dbo.PO_DETAIL` (**không có view**). 2026: 4.217 phiếu / 
 | BC012 | Sổ tiền mặt & tiền ngân hàng | `/api/cash_book` | VOUCHER_VIEW |
 | BC013 | **Tổng hợp phát sinh công nợ** | `/api/debt_summary` | BALANCE_VIEW + LEDGER |
 | BC014 | 6.2 — Bảng kê hoá đơn bán ra | `/api/vat_sales_report` | VAT_TRANSACTION_VIEW (`DEBIT_CREDIT='CRD'`) |
-| BC015 | Bán hàng theo nguồn đơn | `/api/sale_by_source` | SALE_VIEW (`STATUS='POSTED'`, **bỏ `TRAN_ID='XDCNB'`** từ 06/11/2026) ⋈ DM_EXTRA_2 (nguồn đơn = `EXTRA_ID_2`) ⋈ DM_ORGANIZATION; `mode=summary`/`detail` (thêm dòng theo ngày); ô **Nguồn đơn** `source_ids` (mã giả `(TRONG)` = nguồn trống) |
+| BC015 | Bán hàng theo nguồn đơn | `/api/sale_by_source` | SALE_VIEW (`STATUS='POSTED'`, **bỏ `TRAN_ID='XDCNB'`** từ 06/11/2026) ⋈ DM_EXTRA_2 (nguồn đơn = `EXTRA_ID_2`) ⋈ DM_ORGANIZATION; `mode=summary`/`detail` (thêm dòng theo ngày); ô **Nguồn đơn** `source_ids` (mã giả `(TRONG)` = nguồn trống); câu SQL **dùng chung BC019** (`_bc015_truy_van`) |
 | BC016 | Nhập xuất tồn nhà hàng | `/api/nxt` | WAREHOUSE_VIEW + DM_ITEM / DM_WAREHOUSE / DM_ITEM_CLASS / SYS_TRAN; nhập–xuất trong kỳ là **cột động theo `TRAN_ID`**; `group_by=class`/`warehouse`; ô **Kho** `wh_ids` + **Hàng hoá** `item_ids` (06/11/2026) |
 | BC017 | **Báo cáo bán hàng** (mẫu iPOS "3.1", để **đối chiếu doanh thu**) | `/api/sale_detail` (+ `/export`) | SALE_VIEW (`POSTED`, mặc định **`TRAN_ID IN ('BHVAT','BHK')`**); 3 kiểu xem (Đơn vị · Đơn vị→Ngày · Đơn vị→Nguồn đơn) × Chi tiết / Tổng hợp; **8 cột tiền = đúng bộ BC015**; cột cấu hình được |
 | BC018 | **Doanh thu thuần theo chi nhánh** (theo file Excel Đại Ca lập 03/11/2026) | `/api/dt_thuan_chi_nhanh` | LEDGER (PS Có 511 − PS Nợ 521, bỏ kết chuyển) × tháng (`kieu=ngay`: × ngày, tối đa 62 ngày); nhóm = đơn vị cha `DM_ORGANIZATION`; `bo_bnb=1` trừ bán hàng nội bộ (câu riêng) |
+| BC019 | **Báo cáo bán hàng (Doanh thu nguyên)** — đơn vị × nguồn đơn (Đại Ca chốt 03/12/2026) | `/api/dt_nguyen_nguon_don` | **Đúng câu BC015 tổng hợp** (`_bc015_truy_van`), xoay ở Python: dòng = đơn vị, cột = nguồn × 8 cột tiền; `bo_kho_tong=1` bỏ đơn vị tên "Kho tổng…" |
 
 #### BC018 — Doanh thu thuần theo chi nhánh *(việc 56, Đại Ca chốt 05/11/2026 — chi tiết + số đo: `THAO_LUAN.md` mục 05/11)*
 
@@ -627,6 +631,23 @@ Nguồn `dbo.PO` + `dbo.PO_DETAIL` (**không có view**). 2026: 4.217 phiếu / 
   ⛔ khoá `<th>` dùng `t.khoa` — khoá cũ `${t.nam}-${t.thang}` trùng nhau khi theo ngày. Giá trị nút mới đi qua `modeArg.kieu18` (stale closure).
   ⚠️ Nhãn nút **"Tháng | Ngày"** (108px, Đại Ca chốt): bản "Theo tháng | Theo ngày" rộng 158px làm nút XEM rớt dòng 2 ở **1536px** (đo 01/12/2026)
   — đừng đổi nhãn dài lại khi chưa đo.
+
+#### BC019 — Báo cáo bán hàng (Doanh thu nguyên) *(việc 60, Đại Ca chốt 03/12/2026 — chi tiết + số đo: `THAO_LUAN.md` mục 03/12)*
+
+- **Số = đúng câu BC015 kiểu Tổng hợp** qua hàm dùng chung **`_bc015_truy_van`** (tách nguyên văn từ `get_sale_by_source` — câu SQL BC015 trùng từng byte bản
+  cũ). ⛔ Sửa điều kiện ở đó là đổi **cả BC015 lẫn BC019**. Ô (đơn vị, nguồn) = dòng đơn vị dưới nguồn đó của BC015 (DB thật T09 + T10: 416 / 435 ô × 8 cột, lệch 0).
+- Route `/api/dt_nguyen_nguon_don` xoay ở Python: dòng = đơn vị (**danh sách phẳng** theo mã — Đại Ca chốt không gom khu vực), cột = nguồn theo thứ tự BC015
+  ("Không có nguồn đơn" cuối); trả đủ 8 khoá tiền, chỉ ô khác 0. Ẩn y BC015: nguồn tổng 8 cột = 0 · ô 8 cột = 0 · đơn vị không còn ô.
+- Giao diện **kiểu A** (Đại Ca chọn): tiêu đề hàng 1 = nguồn, hàng 2 = cột tiền đang hiện; **mặc định chỉ Tiền hàng** (`AN_MAC_DINH_BC.BC019`), tick thêm qua
+  Cấu hình cột (`COT_BC015`, nhớ `lr_cot_BC019`) — chỉ vẽ lại, không hỏi máy chủ. Ô 0 trống. Hai mã nguồn **cùng tên** (mã trên chứng từ không có trong danh mục:
+  `RYO` / `SOURCE-0L4H`, `SO` / `10000134`) ⇒ kèm mã trong ngoặc (`tenNg19`).
+- Nút **Gồm kho tổng | Bỏ kho tổng** (mặc định Gồm = số BC015): `bo_kho_tong=1` bỏ đơn vị kho tổng **ở Python trước khi cộng** (câu SQL không đổi); kho tổng
+  nhận theo **TÊN** bắt đầu "Kho tổng" (`_la_kho_tong` — 01 HCM, 78 Hà Nội), không ghi cứng mã. Kho tổng 01 chỉ có BNB + BH ở nguồn trống.
+- Quyền: `PERM_REPORTS` lên `range(1, 20)` + `PERM_ROUTE_STATIC`. ⚠️ Thêm báo cáo BC020 thì **nâng `range`** — thiếu là nhân viên được tick vẫn bị
+  `_current_perms` lọc mất quyền (tài khoản quản trị không thấy lỗi — cùng họ Bẫy 30).
+- ⚠️ Đối chứng trước / sau trên **tháng đang có người nhập** (T11 lúc 03/12) là số tự đổi giữa 2 lần gọi — so trên tháng đã đứng yên.
+- **Dòng "Cách tính:" trên thẻ báo cáo** = khoá `cach_tinh` trong `REPORT_TYPES` (Đại Ca chốt 03/12/2026: ngắn gọn, dễ hiểu) — hiện có ở BC018 + BC019;
+  không có khoá ⇒ thẻ y cũ. ⚠️ 1366px cột trái mở rộng: cụm Xem / Xuất rớt dòng 2 (y BC017 / BC018); 1536px một dòng.
 
 #### BC017 — Báo cáo bán hàng *(thêm 02–04/10/2026, Đại Ca chốt theo ảnh mẫu iPOS — chi tiết: nhật ký việc 49)*
 

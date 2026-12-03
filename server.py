@@ -168,7 +168,7 @@ def _xoa_db_cfg():
 # ===================================================================
 PERM_TABS    = ['ledger', 'sale', 'voucher', 'purchase', 'warehouse', 'warehouse_balance',
                 'btp_reconcile', 'dcnb_reconcile', 'po_list']
-PERM_REPORTS = ['BC%03d' % i for i in range(1, 19)]          # BC001..BC018
+PERM_REPORTS = ['BC%03d' % i for i in range(1, 20)]          # BC001..BC019 (BC019 thêm 03/12/2026 — thiếu là nhân viên được tick vẫn mất quyền)
 PERM_EXTRA   = ['perm_admin',                                # tab "Phân quyền" — CHỈ ADMIN
                 'diem_su_dung']                              # màn "Điểm sử dụng" (việc 51) — mặc định chỉ ADMIN
 PERM_ALL_ITEMS = PERM_TABS + PERM_REPORTS + PERM_EXTRA
@@ -253,6 +253,7 @@ PERM_ROUTE_STATIC = {
     '/api/sale_by_source': 'BC015', '/api/nxt': 'BC016',
     '/api/sale_detail': 'BC017', '/api/sale_detail/export': 'BC017',
     '/api/dt_thuan_chi_nhanh': 'BC018',          # BC018 Doanh thu thuần theo chi nhánh (05/11/2026)
+    '/api/dt_nguyen_nguon_don': 'BC019',         # BC019 Báo cáo bán hàng (Doanh thu nguyên) — đơn vị × nguồn đơn (03/12/2026)
     # Tab Phân quyền — CHỈ ADMIN (ADMIN bypass guard; nhóm khác thiếu 'perm_admin' → 403).
     '/api/perm/config': 'perm_admin', '/api/perm/user': 'perm_admin',
     '/api/perm/user/delete': 'perm_admin',
@@ -9009,6 +9010,48 @@ SALE_SOURCE_MONEY_COLS = [
 ]
 
 
+def _bc015_truy_van(f_dt, t_dt, org_ids, source_ids, mode):
+    """Câu SQL + tham số BC015 — một dòng = nguồn đơn × đơn vị [× ngày khi mode='detail'] + 8 cột tiền SALE_SOURCE_MONEY_COLS.
+    DÙNG CHUNG với BC019 (việc 60, 03/12/2026 — mode 'summary') ⇒ hai báo cáo cùng điều kiện, cùng số. ⛔ Sửa ở đây là đổi cả hai.
+    Tách nguyên văn từ get_sale_by_source: chuỗi SQL giữ từng byte như cũ (kể cả khoảng trắng đầu dòng trong chuỗi)."""
+    _oc, _op = _org_filter_sql(org_ids, "S.ORGANIZATION_ID")
+    org_where = (" AND " + _oc) if _oc else ""
+
+    src_where, src_params = "", []
+    if source_ids:
+        # BC015_NGUON_TRONG = mục "Không có nguồn đơn" (06/11/2026) ⇒ thêm nhánh EXTRA_ID_2 trống, nối OR với danh sách mã.
+        ma_nguon = [v for v in source_ids if v != BC015_NGUON_TRONG]
+        dk_nguon = []
+        if ma_nguon:
+            dk_nguon.append("S.EXTRA_ID_2 IN (" + ",".join(["?"] * len(ma_nguon)) + ")")
+            src_params = ma_nguon
+        if BC015_NGUON_TRONG in source_ids:
+            dk_nguon.append("ISNULL(S.EXTRA_ID_2, '') = ''")
+        src_where = " AND (" + " OR ".join(dk_nguon) + ")"
+
+    # Thứ tự params phải ĐÚNG thứ tự dấu ? trong chuỗi SQL: status, from, to, org, source.
+    params = ["POSTED", f_dt, t_dt] + list(_op) + src_params
+
+    sums = ", ".join(f"ISNULL(SUM(S.{col}), 0)" for _, col in SALE_SOURCE_MONEY_COLS)
+    day_expr = "CONVERT(VARCHAR(8), S.TRAN_DATE, 112)"
+    day_col = f", {day_expr}" if mode == "detail" else ""
+
+    sql = f"""
+            SELECT S.EXTRA_ID_2, E.EXTRA_NAME_2, S.ORGANIZATION_ID, O.ORGANIZATION_NAME{day_col},
+                   {sums}
+            FROM dbo.SALE_VIEW S WITH (NOLOCK)
+            LEFT JOIN dbo.DM_EXTRA_2 E WITH (NOLOCK)
+                   ON CAST(E.EXTRA_ID_2 AS NVARCHAR(100)) = S.EXTRA_ID_2
+            LEFT JOIN dbo.DM_ORGANIZATION O WITH (NOLOCK)
+                   ON O.ORGANIZATION_ID = S.ORGANIZATION_ID
+            WHERE S.STATUS = ? AND S.TRAN_DATE >= ? AND S.TRAN_DATE < ? AND S.TRAN_ID <> '{BC015_BO_LOAI_CT}'{org_where}{src_where}
+            GROUP BY S.EXTRA_ID_2, E.EXTRA_NAME_2, S.ORGANIZATION_ID, O.ORGANIZATION_NAME{day_col}
+            ORDER BY CASE WHEN ISNULL(S.EXTRA_ID_2, '') = '' THEN 1 ELSE 0 END,
+                     S.EXTRA_ID_2, S.ORGANIZATION_ID{day_col}
+        """
+    return sql, params
+
+
 @app.route("/api/sale_by_source")
 @with_db_lock
 def get_sale_by_source():
@@ -9032,41 +9075,7 @@ def get_sale_by_source():
         # (bẫy cũ: lọc bằng BETWEEN làm mất trọn ngày cuối kỳ).
         t_dt = (datetime.strptime(t_date, "%d/%m/%Y") + timedelta(days=1)).strftime("%Y%m%d")
 
-        _oc, _op = _org_filter_sql(org_ids, "S.ORGANIZATION_ID")
-        org_where = (" AND " + _oc) if _oc else ""
-
-        src_where, src_params = "", []
-        if source_ids:
-            # BC015_NGUON_TRONG = mục "Không có nguồn đơn" (06/11/2026) ⇒ thêm nhánh EXTRA_ID_2 trống, nối OR với danh sách mã.
-            ma_nguon = [v for v in source_ids if v != BC015_NGUON_TRONG]
-            dk_nguon = []
-            if ma_nguon:
-                dk_nguon.append("S.EXTRA_ID_2 IN (" + ",".join(["?"] * len(ma_nguon)) + ")")
-                src_params = ma_nguon
-            if BC015_NGUON_TRONG in source_ids:
-                dk_nguon.append("ISNULL(S.EXTRA_ID_2, '') = ''")
-            src_where = " AND (" + " OR ".join(dk_nguon) + ")"
-
-        # Thứ tự params phải ĐÚNG thứ tự dấu ? trong chuỗi SQL: status, from, to, org, source.
-        params = ["POSTED", f_dt, t_dt] + list(_op) + src_params
-
-        sums = ", ".join(f"ISNULL(SUM(S.{col}), 0)" for _, col in SALE_SOURCE_MONEY_COLS)
-        day_expr = "CONVERT(VARCHAR(8), S.TRAN_DATE, 112)"
-        day_col = f", {day_expr}" if mode == "detail" else ""
-
-        sql = f"""
-            SELECT S.EXTRA_ID_2, E.EXTRA_NAME_2, S.ORGANIZATION_ID, O.ORGANIZATION_NAME{day_col},
-                   {sums}
-            FROM dbo.SALE_VIEW S WITH (NOLOCK)
-            LEFT JOIN dbo.DM_EXTRA_2 E WITH (NOLOCK)
-                   ON CAST(E.EXTRA_ID_2 AS NVARCHAR(100)) = S.EXTRA_ID_2
-            LEFT JOIN dbo.DM_ORGANIZATION O WITH (NOLOCK)
-                   ON O.ORGANIZATION_ID = S.ORGANIZATION_ID
-            WHERE S.STATUS = ? AND S.TRAN_DATE >= ? AND S.TRAN_DATE < ? AND S.TRAN_ID <> '{BC015_BO_LOAI_CT}'{org_where}{src_where}
-            GROUP BY S.EXTRA_ID_2, E.EXTRA_NAME_2, S.ORGANIZATION_ID, O.ORGANIZATION_NAME{day_col}
-            ORDER BY CASE WHEN ISNULL(S.EXTRA_ID_2, '') = '' THEN 1 ELSE 0 END,
-                     S.EXTRA_ID_2, S.ORGANIZATION_ID{day_col}
-        """
+        sql, params = _bc015_truy_van(f_dt, t_dt, org_ids, source_ids, mode)   # dùng chung BC019 (03/12/2026)
         cur = get_connection().cursor()
         cur.execute(sql, params)
         db_rows = cur.fetchall()
@@ -9282,6 +9291,102 @@ def get_dt_thuan_chi_nhanh():
         if "đăng nhập" not in msg:
             invalidate_pool()
         logger.error(f"Error in BC018 get_dt_thuan_chi_nhanh: {msg}")
+        return jsonify({"status": "error", "message": msg}), 401 if "đăng nhập" in msg else 500
+
+
+# =====================================================================
+# BC019 — BÁO CÁO BÁN HÀNG (DOANH THU NGUYÊN): đơn vị × nguồn đơn (việc 60, Đại Ca chốt 03/12/2026 — THAO_LUAN.md mục 03/12)
+# =====================================================================
+# Số = ĐÚNG câu BC015 kiểu Tổng hợp (_bc015_truy_van) ⇒ ô (đơn vị, nguồn) = dòng đơn vị dưới nguồn đó của BC015, đủ 8 cột tiền.
+# Chỉ xoay ở Python: dòng = đơn vị (danh sách phẳng theo mã — Đại Ca chốt không gom khu vực), cột = nguồn đơn theo thứ tự BC015 (mã tăng
+# dần, "Không có nguồn đơn" cuối). Trả đủ 8 khoá tiền ⇒ đổi cột đang hiện (Cấu hình cột, mặc định chỉ Tiền hàng) không hỏi lại máy chủ.
+# Ẩn y luật BC015: nguồn có tổng 8 cột = 0 · ô (đơn vị, nguồn) 8 cột = 0 · đơn vị không còn ô nào. Chỉ gửi ô khác 0 (bảng thưa).
+# Nút "Gồm kho tổng | Bỏ kho tổng" (Đại Ca chốt 03/12/2026): kho tổng nhận theo TÊN đơn vị trong DM_ORGANIZATION (bắt đầu "Kho tổng" — 01 HCM, 78 Hà Nội)
+# ⇒ kho tổng mở sau tự vào, không ghi cứng mã. Kho tổng 01 năm 2026 chỉ có BNB + BH, toàn bộ ở cột "Không có nguồn đơn"; 78 chưa có số (đo 03/12/2026).
+BC019_KHO_TONG = unicodedata.normalize("NFC", "kho tổng")
+
+
+def _la_kho_tong(ten):
+    return unicodedata.normalize("NFC", (ten or "").strip()).casefold().startswith(BC019_KHO_TONG)
+
+
+@app.route("/api/dt_nguyen_nguon_don")
+@with_db_lock
+def get_dt_nguyen_nguon_don():
+    """BC019 — dòng = đơn vị, cột = nguồn đơn × 8 cột tiền BC015 (SALE_SOURCE_MONEY_COLS)."""
+    try:
+        f_date = request.args.get("from_date")
+        t_date = request.args.get("to_date")
+        if not f_date or not t_date:
+            return jsonify({"status": "error", "message": "Thiếu từ ngày / đến ngày"}), 400
+        org_ids = [v for v in request.args.get("org_ids", "").split(",") if v]
+        source_ids = [v for v in request.args.get("source_ids", "").split(",") if v]
+        f_dt = datetime.strptime(f_date, "%d/%m/%Y").strftime("%Y%m%d")
+        t_dt = (datetime.strptime(t_date, "%d/%m/%Y") + timedelta(days=1)).strftime("%Y%m%d")   # smalldatetime: "< ngày kế tiếp"
+        bo_kho_tong = request.args.get("bo_kho_tong") == "1"     # không gửi ⇒ gồm kho tổng = số BC015
+
+        sql, params = _bc015_truy_van(f_dt, t_dt, org_ids, source_ids, "summary")
+        cur = get_connection().cursor()
+        cur.execute(sql, params)
+        db_rows = cur.fetchall()
+
+        keys = [k for k, _ in SALE_SOURCE_MONEY_COLS]
+
+        def rong():
+            return {k: 0.0 for k in keys}
+
+        def cong(dst, src):
+            for k in keys:
+                dst[k] += src[k]
+
+        def bang_0(d):
+            return all(round(d[k], 2) == 0 for k in keys)
+
+        def tron(d):
+            return {k: round(d[k], 2) for k in keys}
+
+        # nguon: mã -> {ten, tong} (thứ tự = thứ tự SQL = BC015) · dv: mã đơn vị -> {ten, o: {mã nguồn: 8 cột tiền}}
+        nguon, thu_tu, dv = {}, [], {}
+        for r in db_rows:
+            sid = (r[0] or "").strip()
+            oid = (r[2] or "").strip()
+            if bo_kho_tong and _la_kho_tong(r[3]):
+                continue        # bỏ hẳn đơn vị kho tổng TRƯỚC khi cộng ⇒ cột nguồn / tổng / luật ẩn chỉ tính phần còn lại
+            money = {k: float(r[4 + i] or 0) for i, k in enumerate(keys)}
+            if sid not in nguon:
+                nguon[sid] = {"ten": (r[1] or "").strip() or (sid or "Không có nguồn đơn"), "tong": rong()}
+                thu_tu.append(sid)
+            cong(nguon[sid]["tong"], money)
+            d = dv.setdefault(oid, {"ten": (r[3] or "").strip() or oid, "o": {}})
+            cong(d["o"].setdefault(sid, rong()), money)
+
+        ds_nguon = [x for x in thu_tu if not bang_0(nguon[x]["tong"])]
+        con = set(ds_nguon)
+        tong_o, tong = {x: rong() for x in ds_nguon}, rong()
+        dong = []
+        for oid in sorted(dv):
+            o = {x: m for x, m in dv[oid]["o"].items() if x in con and not bang_0(m)}
+            if not o:
+                continue
+            t = rong()
+            for x, m in o.items():
+                cong(t, m)
+                cong(tong_o[x], m)
+            cong(tong, t)
+            dong.append({"org_id": oid, "org_name": dv[oid]["ten"], "o": {x: tron(m) for x, m in o.items()}, "tong": tron(t)})
+
+        return jsonify({
+            "status": "ok",
+            "bo_kho_tong": bo_kho_tong,
+            "nguon": [{"id": x, "ten": nguon[x]["ten"]} for x in ds_nguon],
+            "dong": dong,
+            "tong": {"o": {x: tron(tong_o[x]) for x in ds_nguon}, "tong": tron(tong)},
+        })
+    except Exception as e:
+        msg = str(e)
+        if "đăng nhập" not in msg:
+            invalidate_pool()
+        logger.error(f"Error in BC019 get_dt_nguyen_nguon_don: {msg}")
         return jsonify({"status": "error", "message": msg}), 401 if "đăng nhập" in msg else 500
 
 

@@ -16,6 +16,11 @@
 >   một lần), hiện tối đa 8 dòng, dư thì ghi "… và N thay đổi khác".
 > - Dòng không bắt đầu bằng `- ` (như khối ghi chú này) app bỏ qua.
 
+## v2.1.16
+- Báo cáo bán hàng (Doanh thu nguyên) — BC019 mới: tiền hàng từng đơn vị chia theo từng nguồn đơn (GrabFood, ShopeeFood…), mỗi nguồn một cột
+- Báo cáo bán hàng (Doanh thu nguyên): chọn thêm cột Doanh thu, Chiết khấu, Tổng tiền… bằng nút Cấu hình cột; nút Gồm / Bỏ kho tổng
+- Danh sách báo cáo: thẻ BC018, BC019 có dòng "Cách tính" cho biết số liệu lấy theo công thức nào
+
 ## v2.1.15
 - Doanh thu thuần theo chi nhánh (BC018): thêm nút Tháng / Ngày — chọn Ngày để xem mỗi ngày một cột (tối đa 2 tháng)
 

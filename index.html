@@ -1534,6 +1534,7 @@ window.showConnectionLost = function() {
         const APP_NAME = 'DATA REPORT';
         // `name` = tên ĐẦY ĐỦ — checklist Phân quyền (ITEM_LABEL) đọc cái này, đừng đổi.
         // `ten` + `mo_ta` = thẻ trên trang liệt kê báo cáo và ô chọn báo cáo (GĐ3 giao diện, 25/09/2026).
+        // `cach_tinh` (Đại Ca chốt 03/12/2026) = dòng "Cách tính:" ngắn gọn trên thẻ — số liệu lấy từ đâu, công thức gì. Không có ⇒ thẻ y cũ.
         const REPORT_TYPES = [
             { id: 'BC001', name: 'BÁO CÁO KQKD THEO THÁNG', ten: 'KQKD theo tháng', mo_ta: 'Doanh thu, chi phí, lợi nhuận từng tháng trong kỳ' },
             { id: 'BC002', name: 'BÁO CÁO KQKD THEO CÔNG VIỆC', ten: 'KQKD theo công việc', mo_ta: 'Kết quả kinh doanh tách theo từng công việc' },
@@ -1552,7 +1553,10 @@ window.showConnectionLost = function() {
             { id: 'BC015', name: 'BÁO CÁO BÁN HÀNG THEO NGUỒN ĐƠN', ten: 'Bán hàng theo nguồn đơn', mo_ta: 'Doanh thu theo nguồn đơn và đơn vị, chỉ chứng từ đã ghi sổ' },
             { id: 'BC016', name: 'BÁO CÁO NHẬP XUẤT TỒN NHÀ HÀNG', ten: 'Nhập xuất tồn nhà hàng', mo_ta: 'Nhập, xuất, tồn từng mặt hàng, gom theo nhóm hàng hoặc kho' },
             { id: 'BC017', name: 'BÁO CÁO BÁN HÀNG', ten: 'Báo cáo bán hàng', mo_ta: 'Chi tiết từng dòng hàng theo ngày, đơn vị, phiếu; lọc theo kho, nhóm hàng, đối tượng, công việc' },
-            { id: 'BC018', name: 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH', ten: 'Doanh thu thuần theo chi nhánh', mo_ta: 'Doanh thu thuần từng chi nhánh theo tháng hoặc theo ngày, cộng theo khu vực' },
+            { id: 'BC018', name: 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH', ten: 'Doanh thu thuần theo chi nhánh', mo_ta: 'Doanh thu thuần từng chi nhánh theo tháng hoặc theo ngày, cộng theo khu vực',
+                cach_tinh: 'Phát sinh Có TK 511 − phát sinh Nợ TK 521, không tính bút toán kết chuyển' },
+            { id: 'BC019', name: 'BÁO CÁO BÁN HÀNG (DOANH THU NGUYÊN)', ten: 'Báo cáo bán hàng (Doanh thu nguyên)', mo_ta: 'Tiền hàng từng đơn vị chia theo nguồn đơn, chọn thêm các cột tiền khác',
+                cach_tinh: 'Cộng tiền trên chứng từ bán hàng đã ghi sổ, không tính phiếu điều chuyển nội bộ — cùng số BC015' },
         ];
 
         // Chỉ tiêu LCTT trực tiếp (BC009) — Mẫu B03-DN. id rỗng = dòng tiêu đề (không in giá trị).
@@ -2240,7 +2244,8 @@ window.showConnectionLost = function() {
             // BC018 (05/11/2026): Khu vực = đơn vị CHA trong danh mục đơn vị (danh sách do /api/metadata trả — khu_vuc)
             { id: 'khuvuc',   ten: 'Khu vực',         khoa: 'kv_ids',         co: (t) => t === 'BC018' },
             // BC015 (06/11/2026): Nguồn đơn = danh mục DM_EXTRA_2 (/api/metadata trả nguon_don); máy chủ nhận source_ids từ trước
-            { id: 'nguondon', ten: 'Nguồn đơn',       khoa: 'source_ids',     co: (t) => t === 'BC015' },
+            // BC019 (03/12/2026): dùng chung ô + khoá với BC015 (cùng câu SQL _bc015_truy_van) ⇒ chọn ở BC015 sang BC019 vẫn giữ
+            { id: 'nguondon', ten: 'Nguồn đơn',       khoa: 'source_ids',     co: (t) => t === 'BC015' || t === 'BC019' },
             // Ô LOẠI TRỪ (06/11/2026, Đại Ca chốt: ô riêng, mặc định trong Bộ lọc nâng cao). ⛔ Khoá state RIÊNG bc_…_bo: 9 màn danh sách dựng yêu cầu
             // bằng { ...filters } ⇒ đặt trùng tên tham số là danh sách tự lọc theo ô của báo cáo. Gửi máy chủ CHỈ qua thamSoLoaiTru.
             { id: 'donvi_bo', ten: 'Loại trừ đơn vị', khoa: 'bc_org_ids_bo',  co: () => true, macDinhTrong: true },
@@ -2252,6 +2257,7 @@ window.showConnectionLost = function() {
             BC015: ['nguondon', 'donvi'],
             BC017: ['donvi', 'kho', 'nhomhang', 'hanghoa', 'nhomdt', 'doituong', 'nhomcv', 'cv', 'loaict'],
             BC018: ['khuvuc', 'donvi'],
+            BC019: ['nguondon', 'donvi'],
             BC016: ['donvi', 'kho', 'hanghoa'],
         };
         // Tham số lọc BC017 — DÙNG CHUNG cho màn xem (/api/sale_detail) và xuất Excel (/api/sale_detail/export):
@@ -2328,12 +2334,14 @@ window.showConnectionLost = function() {
         // BC015 — 8 cột tiền ẩn được (báo cáo tổng hợp, không có cột thêm); cột nhãn "Ngày" luôn hiện.
         const COT_BC015 = [['amount', 'Tiền hàng'], ['discount2', 'Chiết khấu'], ['discount', 'Giảm giá'], ['tax', 'Tiền thuế'],
             ['voucher', 'Voucher'], ['commission', 'Hoa hồng'], ['income', 'Doanh thu'], ['total', 'Tổng tiền']];
-        const LUON_HIEN_BC = { BC007: ['no', 'co'], BC008: ['no', 'co'], BC012: ['no', 'co', 'du'], BC015: [], BC016: [] };
+        const LUON_HIEN_BC = { BC007: ['no', 'co'], BC008: ['no', 'co'], BC012: ['no', 'co', 'du'], BC015: [], BC016: [], BC019: [] };
         const AN_MAC_DINH_BC = {
             BC007: COT_SO.map(c => c[0]).filter(k => !GOC_SO.BC007.includes(k)),
             BC008: COT_SO.map(c => c[0]).filter(k => !GOC_SO.BC008.includes(k)),
             BC012: COT_BC012.map(c => c[0]).filter(k => !GOC_BC012.includes(k)),
             BC015: [], BC016: [],
+            // BC019 (03/12/2026, Đại Ca chốt): mặc định CHỈ Tiền hàng — 7 cột tiền còn lại tick thêm, mỗi cột tách theo từng nguồn đơn
+            BC019: COT_BC015.map(c => c[0]).filter(k => k !== 'amount'),
         };
         const XIN_COT_BC = { BC007: new Set(AN_MAC_DINH_BC.BC007), BC008: new Set(AN_MAC_DINH_BC.BC008), BC012: new Set(AN_MAC_DINH_BC.BC012) };
         // Danh sách cột thêm ĐANG HIỆN ⇒ tham số cot_them gửi máy chủ ('' = không xin gì ⇒ câu SQL y như chưa có tính năng).
@@ -2576,7 +2584,7 @@ window.showConnectionLost = function() {
             );
         };
 
-        const ReportTab = ({ filters, setFilters, period, setPeriod, meta, onToggleFilter, activeDropdown, setActiveDropdown, reportData: initialReportData, loadReportData, loading, monthList, monthlyData: initialMonthlyData, jobList, jobData: initialJobData, reportType, setReportType, setPendingReportType, setShowClearModal, trialBalanceData, trialBalanceTotal, cashBookData, vatSalesTotals, vatSalesMode, setVatSalesMode, saleSourceTotals, saleSourceMode, setSaleSourceMode, bc18BoBnb = false, setBc18BoBnb, bc18Kieu = 'thang', setBc18Kieu, nxtData, nxtGroupBy, setNxtGroupBy, journalViewMode, setJournalViewMode, onExportSuccess, allowedReports = REPORT_TYPES, orgsLoc, bc17An0d, setBc17An0d, bc17Kieu, setBc17Kieu, bc17Xem, setBc17Xem, bc17AnCot = AN_MAC_DINH_BC017, setBc17AnCot, anCotBC = {}, setAnCotBC, laQuanTri = false, tkDonVi = null, napTkDonVi, tkLocDonVi = '', setTkLocDonVi }) => {
+        const ReportTab = ({ filters, setFilters, period, setPeriod, meta, onToggleFilter, activeDropdown, setActiveDropdown, reportData: initialReportData, loadReportData, loading, monthList, monthlyData: initialMonthlyData, jobList, jobData: initialJobData, reportType, setReportType, setPendingReportType, setShowClearModal, trialBalanceData, trialBalanceTotal, cashBookData, vatSalesTotals, vatSalesMode, setVatSalesMode, saleSourceTotals, saleSourceMode, setSaleSourceMode, bc18BoBnb = false, setBc18BoBnb, bc18Kieu = 'thang', setBc18Kieu, bc19BoKho = false, setBc19BoKho, nxtData, nxtGroupBy, setNxtGroupBy, journalViewMode, setJournalViewMode, onExportSuccess, allowedReports = REPORT_TYPES, orgsLoc, bc17An0d, setBc17An0d, bc17Kieu, setBc17Kieu, bc17Xem, setBc17Xem, bc17AnCot = AN_MAC_DINH_BC017, setBc17AnCot, anCotBC = {}, setAnCotBC, laQuanTri = false, tkDonVi = null, napTkDonVi, tkLocDonVi = '', setTkLocDonVi }) => {
             const paperScrollRef = React.useRef(null);
             // Cấu hình cột 5 báo cáo (05/10/2026) — cột đang ẨN của từng báo cáo; chưa chỉnh ⇒ mặc định (đúng biểu mẫu cũ).
             const anBC = (bc) => anCotBC[bc] || AN_MAC_DINH_BC[bc] || [];
@@ -2891,7 +2899,8 @@ window.showConnectionLost = function() {
                 BC014: '6.2_Bang_Ke_Hoa_Don_Hang_Hoa_Dich_Vu_Ban_Ra',
                 BC015: 'BC015_Ban_Hang_Theo_Nguon_Don',
                 BC016: 'BC016_Nhap_Xuat_Ton_Nha_Hang',
-                BC018: 'BC018_Doanh_Thu_Thuan_Chi_Nhanh'
+                BC018: 'BC018_Doanh_Thu_Thuan_Chi_Nhanh',
+                BC019: 'BC019_Ban_Hang_Doanh_Thu_Nguyen'
             };
 
             // Xuất CSV chung: đọc bảng .report-table đang hiển thị -> CSV (UTF-8 BOM). Số âm "(x)" -> "-x".
@@ -3068,7 +3077,7 @@ window.showConnectionLost = function() {
                     BC007: 'Mẫu S03a - DN', BC008: 'Mẫu S38 - DN',
                     BC009: 'Mẫu B03 - DN', BC010: 'Mẫu B03 - DN', BC011: 'Mẫu B03 - DN',
                     BC012: 'Mẫu S07 - DN', BC013: 'Mẫu S05 - DN', BC014: 'Mẫu 01-1/GTGT',
-                    BC015: '', BC016: '', BC018: ''
+                    BC015: '', BC016: '', BC018: '', BC019: ''
                 };
                 const reportPattern = REPORT_PATTERNS[reportType] !== undefined ? REPORT_PATTERNS[reportType] : 'Mẫu B02 - DN';
 
@@ -3086,6 +3095,7 @@ window.showConnectionLost = function() {
                 else if (reportType === 'BC015') reportTitle = 'BÁO CÁO BÁN HÀNG THEO NGUỒN ĐƠN';
                 else if (reportType === 'BC016') reportTitle = 'BÁO CÁO NHẬP XUẤT TỒN NHÀ HÀNG';
                 else if (reportType === 'BC018') reportTitle = 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH';
+                else if (reportType === 'BC019') reportTitle = 'BÁO CÁO BÁN HÀNG (DOANH THU NGUYÊN)';
                 else if (['BC002', 'BC004'].includes(reportType)) reportTitle = 'BÁO CÁO KẾT QUẢ KINH DOANH THEO CÔNG VIỆC';
                 else reportTitle = 'BÁO CÁO KẾT QUẢ KINH DOANH THEO THÁNG';
 
@@ -3116,10 +3126,11 @@ window.showConnectionLost = function() {
                         return j ? `${id} - ${j.name}` : id;
                     }).join(', '));
                 }
-                if (reportType === 'BC015') {
+                if (reportType === 'BC015' || reportType === 'BC019') {
                     const ndDs = meta.nguon_don || [];
                     dongPhu.push('Nguồn đơn: ' + ((filters.source_ids || []).length ? filters.source_ids.map(id => { const n = ndDs.find(x => x.id === id); return n ? n.name : id; }).join(', ') : 'Tất cả'));
                 }
+                if (reportType === 'BC019') dongPhu.push((initialReportData && initialReportData.bo_kho_tong) ? 'Không tính số liệu kho tổng' : 'Có tính số liệu kho tổng');
                 if (reportType === 'BC016') {
                     // Ô Kho / Hàng hoá (06/11/2026): chỉ in khi có chọn — để trống thì giấy y như cũ
                     if ((filters.bc_wh_ids || []).length) dongPhu.push('Kho: ' + filters.bc_wh_ids.map(id => { const w = (meta.warehouses || []).find(x => x.id === id); return w ? w.name : id; }).join(', '));
@@ -3175,8 +3186,8 @@ window.showConnectionLost = function() {
                 const fname = `${REPORT_FILE[reportType] || reportType}_${dateSuffix}.xlsx`;
                 const moHinh = {
                     filename: fname,
-                    landscape: reportType === 'BC015' || reportType === 'BC016' || reportType === 'BC018',
-                    fit_width: reportType === 'BC016' || reportType === 'BC018',     // BC016 rất nhiều cột: co vừa 1 trang bề ngang khi in
+                    landscape: reportType === 'BC015' || reportType === 'BC016' || reportType === 'BC018' || reportType === 'BC019',
+                    fit_width: reportType === 'BC016' || reportType === 'BC018' || reportType === 'BC019',     // BC016 rất nhiều cột: co vừa 1 trang bề ngang khi in
                     lap_dong: dauBang.length ? [khoiDau.length, khoiDau.length + dauBang.length - 1] : null,
                     col_widths: Array.from({ length: maxCols }, (_, i) => Math.round((rongCot[i] || 0) * PHONG)),
                     styles: kieu,
@@ -3681,6 +3692,14 @@ window.showConnectionLost = function() {
                                     <button disabled={loading} onClick={() => { if (bc18BoBnb || loading) return; setBc18BoBnb(true); if (initialReportData && initialReportData.nhom) loadReportData(1, { boBnb: true }); }} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${bc18BoBnb ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-50`}>Bỏ bán nội bộ</button>
                                 </div>
                             )}
+                            {reportType === 'BC019' && (
+                                // Kho tổng (Đại Ca chốt 03/12/2026): đơn vị tên "Kho tổng…" — gần như chỉ bán nội bộ, nằm ở cột "Không có nguồn đơn". Mặc định GỒM
+                                // (= số BC015). Có số liệu rồi thì đổi là tải lại luôn — giá trị MỚI đi qua modeArg { boKho } (bẫy stale closure BC014/BC015).
+                                <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0 h-[32px] items-center">
+                                    <button disabled={loading} onClick={() => { if (!bc19BoKho || loading) return; setBc19BoKho(false); if (initialReportData && initialReportData.dong) loadReportData(1, { boKho: false }); }} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${!bc19BoKho ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-50`} title="Tính cả kho tổng (HCM, Hà Nội)">Gồm kho tổng</button>
+                                    <button disabled={loading} onClick={() => { if (bc19BoKho || loading) return; setBc19BoKho(true); if (initialReportData && initialReportData.dong) loadReportData(1, { boKho: true }); }} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${bc19BoKho ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-50`} title="Bỏ các đơn vị kho tổng — chỉ còn số của cửa hàng">Bỏ kho tổng</button>
+                                </div>
+                            )}
                             {/* PHẢI: ô Thời gian + tối đa 3 ô lọc do người dùng chọn (Bộ lọc nâng cao, nhớ theo từng báo cáo).
                                 Mỗi ô có MỨC SÀN (min-w) — co tới sàn là thôi, không bóp chữ (đo 25/09: ô Kỳ cũ bị bóp còn
                                 106px ⇒ "2026 - Tháng 1" gãy 2 dòng). Chạm sàn mà vẫn thiếu chỗ thì cụm nút xuống dòng. */}
@@ -3713,6 +3732,10 @@ window.showConnectionLost = function() {
                                     } else if (bc === 'BC015') {
                                         ds = COT_BC015;
                                         ghiChu = 'Cột Ngày (nguồn đơn / đơn vị / ngày) luôn hiện. Nhớ trên máy này. File Excel theo đúng các cột đang hiện.';
+                                    } else if (bc === 'BC019') {
+                                        // BC019 (03/12/2026): máy chủ trả đủ 8 cột tiền ⇒ đổi cột chỉ vẽ lại; còn 1 cột thì khoá (luật sẵn của CauHinhCot)
+                                        ds = COT_BC015;
+                                        ghiChu = 'Mặc định chỉ Tiền hàng. Mỗi cột tick thêm tách theo từng nguồn đơn. Nhớ trên máy này. File Excel theo đúng các cột đang hiện.';
                                     } else {
                                         // BC016: nhóm cột lấy từ số liệu đang có (loại nhập / xuất đổi theo kỳ). Phải còn ít nhất một nhóm và một kiểu số.
                                         const nhom = nhomBC016(nxtColsIn, nxtColsOut);
@@ -3765,13 +3788,13 @@ window.showConnectionLost = function() {
                                         onDoi={an => doiCot(an, false)} onMacDinh={() => doiCot(null, true)}
                                         ghiChu="Cột thêm (kho, đối tượng, công việc…) mặc định ẩn. Ngày CT luôn hiện. Nhớ trên máy này. Xuất Excel đúng các cột đang hiện; Tổng hợp chỉ dùng Số lượng + cột tiền." />;
                                 })()}
-                                <NutXuat khongCoSo={reportType === 'BC018' ? !(initialReportData && initialReportData.nhom && initialReportData.nhom.length) : reportType === 'BC017' ? !(initialReportData && initialReportData.rows && initialReportData.rows.length) : reportType === 'BC016' ? !(nxtData && nxtData.groups && nxtData.groups.length) : reportType === 'BC012' ? cbRows.length === 0 : (reportType === 'BC006' || reportType === 'BC013') ? trialBalanceData.length === 0 : Object.keys(initialReportData || {}).length === 0} onExcel={exportToExcel} onPdf={exportToPDF} />
+                                <NutXuat khongCoSo={reportType === 'BC019' ? !(initialReportData && initialReportData.dong && initialReportData.dong.length) : reportType === 'BC018' ? !(initialReportData && initialReportData.nhom && initialReportData.nhom.length) : reportType === 'BC017' ? !(initialReportData && initialReportData.rows && initialReportData.rows.length) : reportType === 'BC016' ? !(nxtData && nxtData.groups && nxtData.groups.length) : reportType === 'BC012' ? cbRows.length === 0 : (reportType === 'BC006' || reportType === 'BC013') ? trialBalanceData.length === 0 : Object.keys(initialReportData || {}).length === 0} onExcel={exportToExcel} onPdf={exportToPDF} />
                             </div>
                         </div>
                     </div>
 
                     <div className="flex-1 overflow-auto custom-scrollbar bg-slate-200 p-4 relative" ref={paperScrollRef}>
-                        <div className={`report-paper ${['BC001', 'BC002', 'BC003', 'BC004', 'BC006', 'BC007', 'BC011', 'BC012', 'BC013', 'BC014', 'BC015', 'BC016', 'BC017', 'BC018'].includes(reportType) ? 'paper-landscape' : 'paper-portrait'}`}>
+                        <div className={`report-paper ${['BC001', 'BC002', 'BC003', 'BC004', 'BC006', 'BC007', 'BC011', 'BC012', 'BC013', 'BC014', 'BC015', 'BC016', 'BC017', 'BC018', 'BC019'].includes(reportType) ? 'paper-landscape' : 'paper-portrait'}`}>
                             <div className="flex justify-between items-start mb-6">
                                 <div>
                                     <div className="font-black text-[11px] uppercase">{(meta.company && meta.company.name) || ''}</div>
@@ -3784,11 +3807,11 @@ window.showConnectionLost = function() {
                                         ) : 'Tất cả'}
                                     </div>
                                 </div>
-                                <div className="text-right font-black text-[10px] text-slate-400 uppercase tracking-widest italic underline">{reportType === 'BC005' ? 'Mẫu B01 - DN' : reportType === 'BC006' ? 'Mẫu B09 - DN' : reportType === 'BC007' ? 'Mẫu S03a - DN' : reportType === 'BC008' ? 'Mẫu S38 - DN' : (reportType === 'BC009' || reportType === 'BC010' || reportType === 'BC011') ? 'Mẫu B03 - DN' : reportType === 'BC012' ? 'Mẫu S07 - DN' : reportType === 'BC013' ? 'Mẫu S05 - DN' : reportType === 'BC014' ? 'Mẫu 01-1/GTGT' : (reportType === 'BC015' || reportType === 'BC016' || reportType === 'BC017' || reportType === 'BC018') ? '' : 'Mẫu B02 - DN'}</div>
+                                <div className="text-right font-black text-[10px] text-slate-400 uppercase tracking-widest italic underline">{reportType === 'BC005' ? 'Mẫu B01 - DN' : reportType === 'BC006' ? 'Mẫu B09 - DN' : reportType === 'BC007' ? 'Mẫu S03a - DN' : reportType === 'BC008' ? 'Mẫu S38 - DN' : (reportType === 'BC009' || reportType === 'BC010' || reportType === 'BC011') ? 'Mẫu B03 - DN' : reportType === 'BC012' ? 'Mẫu S07 - DN' : reportType === 'BC013' ? 'Mẫu S05 - DN' : reportType === 'BC014' ? 'Mẫu 01-1/GTGT' : (reportType === 'BC015' || reportType === 'BC016' || reportType === 'BC017' || reportType === 'BC018' || reportType === 'BC019') ? '' : 'Mẫu B02 - DN'}</div>
                             </div>
 
                             <div className="text-center space-y-1 mb-8">
-                                <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">{reportType === 'BC006' ? 'BẢNG CÂN ĐỐI PHÁT SINH' : reportType === 'BC005' ? 'BẢNG CÂN ĐỐI KẾ TOÁN' : (reportType === 'BC009' || reportType === 'BC010' || reportType === 'BC011') ? `BÁO CÁO LƯU CHUYỂN TIỀN TỆ (${reportType === 'BC009' ? 'Trực tiếp' : reportType === 'BC011' ? 'Gián tiếp - Chú Long' : 'Gián tiếp'})` : reportType === 'BC007' ? 'SỔ NHẬT KÝ CHUNG' : reportType === 'BC008' ? 'SỔ CHI TIẾT TÀI KHOẢN' : reportType === 'BC012' ? 'SỔ TIỀN MẶT VÀ TIỀN NGÂN HÀNG' : reportType === 'BC013' ? 'BẢNG TỔNG HỢP PHÁT SINH CÔNG NỢ' : reportType === 'BC014' ? '6.2 - BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG HÓA, DỊCH VỤ BÁN RA' : reportType === 'BC015' ? 'BÁO CÁO BÁN HÀNG THEO NGUỒN ĐƠN' : reportType === 'BC016' ? 'BÁO CÁO NHẬP XUẤT TỒN NHÀ HÀNG' : reportType === 'BC017' ? 'BÁO CÁO BÁN HÀNG' : reportType === 'BC018' ? 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH' : ['BC002', 'BC004'].includes(reportType) ? 'BÁO CÁO KẾT QUẢ KINH DOANH THEO CÔNG VIỆC' : 'BÁO CÁO KẾT QUẢ KINH DOANH THEO THÁNG'}</h1>
+                                <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">{reportType === 'BC006' ? 'BẢNG CÂN ĐỐI PHÁT SINH' : reportType === 'BC005' ? 'BẢNG CÂN ĐỐI KẾ TOÁN' : (reportType === 'BC009' || reportType === 'BC010' || reportType === 'BC011') ? `BÁO CÁO LƯU CHUYỂN TIỀN TỆ (${reportType === 'BC009' ? 'Trực tiếp' : reportType === 'BC011' ? 'Gián tiếp - Chú Long' : 'Gián tiếp'})` : reportType === 'BC007' ? 'SỔ NHẬT KÝ CHUNG' : reportType === 'BC008' ? 'SỔ CHI TIẾT TÀI KHOẢN' : reportType === 'BC012' ? 'SỔ TIỀN MẶT VÀ TIỀN NGÂN HÀNG' : reportType === 'BC013' ? 'BẢNG TỔNG HỢP PHÁT SINH CÔNG NỢ' : reportType === 'BC014' ? '6.2 - BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG HÓA, DỊCH VỤ BÁN RA' : reportType === 'BC015' ? 'BÁO CÁO BÁN HÀNG THEO NGUỒN ĐƠN' : reportType === 'BC016' ? 'BÁO CÁO NHẬP XUẤT TỒN NHÀ HÀNG' : reportType === 'BC017' ? 'BÁO CÁO BÁN HÀNG' : reportType === 'BC018' ? 'BÁO CÁO DOANH THU THUẦN THEO CHI NHÁNH' : reportType === 'BC019' ? 'BÁO CÁO BÁN HÀNG (DOANH THU NGUYÊN)' : ['BC002', 'BC004'].includes(reportType) ? 'BÁO CÁO KẾT QUẢ KINH DOANH THEO CÔNG VIỆC' : 'BÁO CÁO KẾT QUẢ KINH DOANH THEO THÁNG'}</h1>
                                 {reportType === 'BC017' && (() => {
                                     // Như mẫu iPOS: in điều kiện lọc lên đầu báo cáo. Ô trống ⇒ "Tất cả" (Kho / Đối tượng / Nhóm hàng
                                     // hoá luôn in, như mẫu); các ô khác chỉ in khi có chọn — bản in phải nói rõ số liệu đã lọc theo gì.
@@ -3816,11 +3839,14 @@ window.showConnectionLost = function() {
                                 {reportType === 'BC014' && (
                                     <div className="text-[10px] font-bold text-slate-600 uppercase">Tài khoản: {filters.acc_ids.length > 0 ? filters.acc_ids.join(', ') : '33311'}-</div>
                                 )}
-                                {reportType === 'BC015' && (
+                                {(reportType === 'BC015' || reportType === 'BC019') && (
                                     <div className="text-[10px] font-bold text-slate-600 uppercase">Nguồn đơn: {(filters.source_ids || []).length > 0 ? filters.source_ids.map(id => {
                                         const n = (meta.nguon_don || []).find(x => x.id === id);
                                         return n ? n.name : id;
                                     }).join(', ') : 'Tất cả'}</div>
+                                )}
+                                {reportType === 'BC019' && (
+                                    <div className="text-[10px] font-bold text-slate-600 uppercase">{(initialReportData && initialReportData.bo_kho_tong) ? 'Không tính số liệu kho tổng' : 'Có tính số liệu kho tổng'}</div>
                                 )}
                                 {reportType === 'BC016' && (filters.bc_wh_ids || []).length > 0 && (
                                     <div className="text-[10px] font-bold text-slate-600 uppercase">Kho: {filters.bc_wh_ids.map(id => { const w = (meta.warehouses || []).find(x => x.id === id); return w ? w.name : id; }).join(', ')}</div>
@@ -3888,6 +3914,17 @@ window.showConnectionLost = function() {
                                         .bc018-table th.col-value { text-align: center !important; }
                                         .bc018-table tr.dong-kv td { background-color: #DCE9F5 !important; }
                                         .bc018-table tr.dong-tong td { background-color: #FFF2CC !important; }
+                                    `}</style>
+                                )}
+                                {reportType === 'BC019' && (
+                                    // BC019 (03/12/2026): chữ / viền như BC018; tên nguồn đơn được xuống dòng (tên dài, cột hẹp)
+                                    <style>{`
+                                        .bc019-table { border-collapse: collapse !important; }
+                                        .bc019-table th, .bc019-table td { border: 1px solid #cbd5e1 !important; font-size: 11px !important; padding: 4px 6px !important; white-space: nowrap !important; }
+                                        .bc019-table .col-value { width: auto !important; min-width: 92px !important; text-align: right !important; }
+                                        .bc019-table th.col-value { text-align: center !important; }
+                                        .bc019-table th.ten-nguon { white-space: normal !important; text-align: center !important; min-width: 92px !important; }
+                                        .bc019-table tr.dong-tong td { background-color: #FFF2CC !important; }
                                     `}</style>
                                 )}
                                 {reportType === 'BC015' && (
@@ -4022,7 +4059,7 @@ window.showConnectionLost = function() {
                                         .kqkd-table { border-left: 1px solid #000 !important; border-top: 1px solid #000 !important; }
                                     `}</style>
                                 )}
-                                <table className={`report-table min-w-full ${(reportType === 'BC006' || reportType === 'BC013') ? 'bc006-table' : ''} ${(reportType === 'BC007' || reportType === 'BC008') ? 'nklist-table' : ''} ${reportType === 'BC012' ? 'cashbook-table' : ''} ${['BC001', 'BC002', 'BC003', 'BC004'].includes(reportType) ? 'kqkd-table' : ''} ${reportType === 'BC014' ? 'bc013-table' : ''} ${reportType === 'BC015' ? 'bc015-table' : ''} ${reportType === 'BC016' ? 'bc016-table' : ''} ${reportType === 'BC017' ? 'bc017-table' : ''} ${reportType === 'BC018' ? 'bc018-table' : ''}`}>
+                                <table className={`report-table min-w-full ${(reportType === 'BC006' || reportType === 'BC013') ? 'bc006-table' : ''} ${(reportType === 'BC007' || reportType === 'BC008') ? 'nklist-table' : ''} ${reportType === 'BC012' ? 'cashbook-table' : ''} ${['BC001', 'BC002', 'BC003', 'BC004'].includes(reportType) ? 'kqkd-table' : ''} ${reportType === 'BC014' ? 'bc013-table' : ''} ${reportType === 'BC015' ? 'bc015-table' : ''} ${reportType === 'BC016' ? 'bc016-table' : ''} ${reportType === 'BC017' ? 'bc017-table' : ''} ${reportType === 'BC018' ? 'bc018-table' : ''} ${reportType === 'BC019' ? 'bc019-table' : ''}`}>
                                     {(reportType === 'BC006' || reportType === 'BC013') ? (
                                         <>
                                         <thead>
@@ -4427,6 +4464,54 @@ window.showConnectionLost = function() {
                                                         <td colSpan={3} className="text-center uppercase">Tổng cộng</td>
                                                         {d18.tong.so.map((v, i) => <td key={i} className="col-value">{so18(v)}</td>)}
                                                         <td className="col-value">{so18(d18.tong.tong)}</td>
+                                                    </tr>
+                                                )}
+                                            </tbody>
+                                        </>);
+                                    })() : reportType === 'BC019' ? (() => {
+                                        // BC019 (03/12/2026, Đại Ca chốt kiểu A): tiêu đề hàng 1 = nguồn đơn, hàng 2 = cột tiền đang hiện (Cấu hình cột, mặc định chỉ
+                                        // Tiền hàng); dòng = đơn vị (danh sách phẳng); cuối có nhóm cột Tổng cộng + dòng TỔNG CỘNG. Ô 0 để TRỐNG (bảng thưa).
+                                        const d19 = initialReportData || {};
+                                        const ng19 = d19.nguon || [], dg19 = d19.dong || [];
+                                        // Hai mã nguồn khác nhau cùng tên (mã trên chứng từ không có trong danh mục — vd 'RYO' và 'SOURCE-0L4H' tên RYO, 'SO' và
+                                        // '10000134' tên SO, đo DB thật 03/12/2026) ⇒ kèm mã trong ngoặc cho khỏi lẫn; tên không trùng thì giữ nguyên
+                                        const trung19 = new Set(ng19.map(n => n.ten).filter((t, i, a) => a.indexOf(t) !== i));
+                                        const tenNg19 = n => (trung19.has(n.ten) ? `${n.ten} (${n.id})` : n.ten);
+                                        const cot19 = (x => (x.length ? x : COT_BC015.slice(0, 1)))(COT_BC015.filter(([k]) => !anBC('BC019').includes(k)));
+                                        const so19 = (m, k) => { const v = m ? Number(m[k]) : 0; return v ? formatNum(v) : ''; };
+                                        const oDong19 = (o, t) => [
+                                            ...ng19.flatMap(n => cot19.map(([k]) => <td key={'n' + n.id + '|' + k} className="col-value">{so19(o[n.id], k)}</td>)),
+                                            ...cot19.map(([k]) => <td key={'t|' + k} className="col-value font-bold">{so19(t, k)}</td>),
+                                        ];
+                                        return (<>
+                                            <thead>
+                                                <tr>
+                                                    <th rowSpan={2} className="text-center">STT</th>
+                                                    <th rowSpan={2} className="text-center">Mã ĐV</th>
+                                                    <th rowSpan={2} className="text-center">Tên đơn vị</th>
+                                                    {ng19.map(n => <th key={'n' + n.id} colSpan={cot19.length} className="ten-nguon">{tenNg19(n)}</th>)}
+                                                    <th colSpan={cot19.length} className="ten-nguon">Tổng cộng</th>
+                                                </tr>
+                                                <tr>
+                                                    {[...ng19.map(n => 'n' + n.id), 't'].flatMap(g => cot19.map(([k, nhan]) => <th key={g + '|' + k} className="col-value">{nhan}</th>))}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {dg19.map((r, i) => (
+                                                    <tr key={r.org_id} className="hover:bg-slate-50">
+                                                        <td className="text-center">{i + 1}</td>
+                                                        <td className="text-center">{r.org_id}</td>
+                                                        <td>{r.org_name}</td>
+                                                        {oDong19(r.o || {}, r.tong)}
+                                                    </tr>
+                                                ))}
+                                                {dg19.length === 0 && (
+                                                    <tr><td colSpan={3 + (ng19.length + 1) * cot19.length} className="text-center py-8 text-slate-400 text-xs italic">Không có số liệu bán hàng trong kỳ báo cáo đã chọn</td></tr>
+                                                )}
+                                                {dg19.length > 0 && d19.tong && (
+                                                    <tr className="dong-tong font-black">
+                                                        <td colSpan={3} className="text-center uppercase">Tổng cộng</td>
+                                                        {oDong19(d19.tong.o || {}, d19.tong.tong)}
                                                     </tr>
                                                 )}
                                             </tbody>
@@ -5606,6 +5691,7 @@ window.showConnectionLost = function() {
                             <span className="flex-1 min-w-0">
                                 <span className="block text-[14px] font-bold text-slate-900 leading-snug">{r.ten || r.name}</span>
                                 <span className="block text-[12px] text-slate-500 mt-1 leading-snug">{r.mo_ta}</span>
+                                {r.cach_tinh && <span className="block text-[12px] text-slate-600 mt-1.5 leading-snug"><span className="font-bold text-indigo-700">Cách tính:</span> {r.cach_tinh}</span>}
                             </span>
                             <Icon name="chevron-right" size={16} strokeWidth="2" className="shrink-0 text-slate-300 group-hover:text-indigo-600 transition-colors" />
                         </button>
@@ -7248,6 +7334,7 @@ window.showConnectionLost = function() {
         const [saleSourceMode, setSaleSourceMode] = useState('summary');     // BC015: 'summary' | 'detail'
         const [bc18BoBnb, setBc18BoBnb] = useState(false);              // BC018: true = bỏ bán hàng nội bộ (BNB)
         const [bc18Kieu, setBc18Kieu] = useState('thang');              // BC018: 'thang' | 'ngay' (mỗi ngày 1 cột — 01/12/2026)
+        const [bc19BoKho, setBc19BoKho] = useState(false);              // BC019: true = bỏ các đơn vị kho tổng (03/12/2026)
         const [nxtData, setNxtData] = useState(null);                        // BC016: {columns, groups, grand, pagination}
         const [nxtGroupBy, setNxtGroupBy] = useState('class');               // BC016: 'class' (nhóm hàng) | 'warehouse' (kho)
         const [bc17An0d, setBc17An0d] = useState(false);                     // BC017: tick "Ẩn dòng 0 đồng" (mặc định hiện, như iPOS)
@@ -9452,6 +9539,19 @@ window.showConnectionLost = function() {
                             setReportData(res);
                         } else {
                             alert('Lỗi xem báo cáo doanh thu thuần theo chi nhánh: ' + (res.message || 'không có dữ liệu'));
+                        }
+                    } else if (reportType === 'BC019') {
+                        // BC019 (03/12/2026): lấy đủ một lần (không phân trang) — đơn vị × nguồn đơn × 8 cột tiền ⇒ đổi cột đang hiện không phải tải lại
+                        // modeArg { boKho } = giá trị MỚI của nút kho tổng (state vừa set chưa vào closure — bẫy stale closure BC014/BC015)
+                        const boKho = (modeArg && typeof modeArg === 'object' && modeArg.boKho !== undefined) ? modeArg.boKho : bc19BoKho;
+                        const q2 = new URLSearchParams({ ...thamSoLoaiTru(filters), from_date: filters.from_date, to_date: filters.to_date, org_ids: filters.org_ids.join(','), source_ids: (filters.source_ids || []).join(','), bo_kho_tong: boKho ? '1' : '0' });
+                        const r = await fetch(`/api/dt_nguyen_nguon_don?${q2.toString()}`, { signal: abortRef.current.signal });
+                        if (r.status === 401) { setIsLoggedIn(false); return; }
+                        const res = await r.json();
+                        if (res.status === 'ok') {
+                            setReportData(res);
+                        } else {
+                            alert('Lỗi xem báo cáo bán hàng (doanh thu nguyên): ' + (res.message || 'không có dữ liệu'));
                         }
                     } else if (reportType === 'BC015') {
                         // modeArg phải truyền qua tham số: state vừa setSaleSourceMode chưa kịp cập nhật
@@ -11724,6 +11824,8 @@ window.showConnectionLost = function() {
                                 setBc18BoBnb={setBc18BoBnb}
                                 bc18Kieu={bc18Kieu}
                                 setBc18Kieu={setBc18Kieu}
+                                bc19BoKho={bc19BoKho}
+                                setBc19BoKho={setBc19BoKho}
                                 nxtData={nxtData}
                                 nxtGroupBy={nxtGroupBy}
                                 setNxtGroupBy={setNxtGroupBy}

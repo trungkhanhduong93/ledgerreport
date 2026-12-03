@@ -188,6 +188,7 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 
 > 🚀 **Phát hành `v2.1.16`** — Đại Ca xem bản thử 5051 (2 đợt) rồi chốt *"ok rồi, phát hành đi"* (03/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.15 → 2.1.16.
 > ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+> ✅ **Bổ sung 03/12/2026 ~17:40:** push `2b85f52..9741736` (1 commit). Actions run `47087618644` **`success`**, Release `v2.1.16` = **`Latest`**, tag → `9741736`. Digest EXE `f3c3ca69…` (13.853.460 B). EXE máy Đại Ca (`dist\`) = **file CI** (tải về, SHA256 khớp digest, FileVersion 2.1.16) — thay trực tiếp, chưa mở thử.
 
 Đại Ca 03/12/2026: *"T muốn tạo 1 báo cáo mới, dữ liệu lấy theo báo cáo BC015 … mỗi nguồn sẽ là 1 cột và là số tổng của nguồn đó, các dòng sẽ được group
 theo đơn vị … cho phép chọn thêm các cột thể hiện thêm"*. Chốt: bảng **kiểu A** (nguồn ở trên, cột tiền ở dưới), dòng đơn vị **phẳng**, tên **BC019 · Báo cáo

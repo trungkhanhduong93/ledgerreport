@@ -4,7 +4,8 @@
 > `GEMINI.md` và `AGENTS.md` chỉ là con trỏ về đây — đừng viết nội dung khác vào đó.
 > 🆕 **03/12/2026 — Việc 60: BC019 · Báo cáo bán hàng (Doanh thu nguyên)** = đơn vị × nguồn đơn (số y BC015, mặc định chỉ Tiền hàng, Cấu hình cột thêm
 > 7 cột tiền) + nút **Gồm / Bỏ kho tổng** + dòng **"Cách tính:"** trên thẻ BC018 / BC019 — Claude Code tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB
-> thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.16` 03/12/2026**. Xem § 1.2 *BC019* + `THAO_LUAN.md` mục 03/12.
+> thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.16` 03/12/2026** — ✅ **`Latest`, EXE máy Đại Ca = file CI** (thay trực tiếp, chưa mở
+> thử). Xem § 1.2 *BC019* + `THAO_LUAN.md` mục 03/12.
 > 🆕 **01/12/2026 — Việc 59: BC018 thêm kiểu xem "Ngày"** (nút **Tháng | Ngày**, mỗi ngày 1 cột `01/11`, tối đa 62 ngày, ô 0 để trống) — Claude Code
 > tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.15` 01/12/2026**. ✅ **`Latest`, EXE máy Đại Ca = file CI**
 > (thay trực tiếp, chưa mở thử). Xem § 1.2 *BC018* +

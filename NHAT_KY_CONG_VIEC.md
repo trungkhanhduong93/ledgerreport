@@ -189,6 +189,7 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 > 🚀 **Phát hành `v2.1.18`** — Đại Ca xem bản thử (*"ổn thì ổn rồi á"*), bảo đối chiếu lại rồi chốt *"phát hành luôn đi"* (08/12/2026) — không chờ xuất lại
 > file iPOS. `version.txt` / `version_info.txt` tăng tay 2.1.17 → 2.1.18. Bản này **không** kèm sửa độ rộng cột Đầu kỳ BC016 (Đại Ca chưa chốt).
 > ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+> ✅ **Bổ sung 08/12/2026 ~19:40:** push `7491c6f..f09e7e4` (1 commit). Actions run `48061007305` **`success`**, Release `v2.1.18` = **`Latest`**, tag → `f09e7e4`. Digest EXE `e74d5038…` (13.863.295 B). EXE máy Đại Ca (`dist\`) = **file CI** (tải về, SHA256 khớp digest, FileVersion 2.1.18) — thay trực tiếp lúc app đang tắt, chưa mở thử. Server thử 5052 **đã tắt**; mật khẩu SQL trong `config.json` vẫn trống.
 
 Đại Ca 08/12/2026: *"tạo cho t 1 cái báo cáo mới y chang mã RPT_QUANG2"* + *"thêm đủ bộ lọc của ipos và cho phép nhóm thêm ITEM_CLASS1_ID"* (ô %, mặc định 2%,
 Claude Code tự làm) · *"chô tiện ích chọn ở báo cáo để đổi báo cáo, đem nó lên trên"*. Chi tiết thiết kế + số đo: `THAO_LUAN.md` mục *08/12/2026 (chiều) — Việc 62*.

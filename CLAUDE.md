@@ -5,7 +5,7 @@
 > 🆕 **08/12/2026 (chiều) — Việc 62: BC020 · 5.7.1 Nhập xuất tồn hao hụt** = báo cáo riêng chép y iPOS `RPT_QUANG2` (kho → mặt hàng, đủ bộ lọc iPOS + ô
 > Loại hàng, Gom theo Kho | Kho → Loại hàng, ô % mặc định 2%) + **ô chọn báo cáo lên hàng tab trên cùng** — Claude Code tự làm; ✅ M1 + giao diện + **M2 DB
 > thật** (BC016 cũ = mới trùng khít; BC020 168.456 ô lệch 0) + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.18` 08/12/2026** (Đại Ca chốt *"phát hành
-> luôn đi"*). Xem § 1.2 *BC020* + `THAO_LUAN.md` mục 08/12 chiều.
+> luôn đi"*) — ✅ **`Latest`, EXE máy Đại Ca = file CI** (thay trực tiếp, chưa mở thử). Xem § 1.2 *BC020* + `THAO_LUAN.md` mục 08/12 chiều.
 > 🆕 **08/12/2026 — Việc 61: BC016 thêm cột hao hụt** chép y báo cáo iPOS **5.7.1 (`RPT_QUANG2`)** — Tồn phần mềm · Tồn thực tế · Chênh lệch hao hụt ·
 > Hao hụt cho phép (ô %, mặc định 2%) · Bồi thường + mã hàng khác hoa/thường gộp về mã danh mục — Claude Code tự làm; ✅ M1 + giao diện + M2 + **M4 khớp
 > file iPOS T10 211.904 ô, lệch 0** · 🚀 **phát hành `v2.1.17` 08/12/2026** (Đại Ca chốt *"ok chơi lun đi"*) — ✅ **`Latest`, EXE máy Đại Ca = file CI**

@@ -9938,6 +9938,14 @@ def get_nxt():
     return jsonify(kq), ma
 
 
+# Xuất Excel ngay sau khi Xem (Đại Ca chốt 08/12/2026): BC016 / BC020 xuất là hỏi lại máy chủ CẢ KỲ — câu SQL dưới mất 25–30s / tháng,
+# y lần Xem vừa chạy. Giữ kết quả câu đó 5 phút; CHỈ yêu cầu xuất (tham số dung_lai=1) được dùng lại ⇒ file = đúng số đang thấy trên màn.
+# Bấm Xem luôn tính lại + ghi đè ⇒ sửa chứng từ xong bấm Xem là thấy số mới. Khoá = máy chủ + DB + câu SQL + tham số THẬT (gồm quyền đơn vị,
+# loại trừ, mọi ô lọc) ⇒ đổi bộ lọc là tính lại. Chỉ giữ 1 kết quả (mới nhất), tránh phình RAM.
+_nxt_cache = {}                 # {khoá: (thời điểm, db_rows)}
+_NXT_CACHE_TTL_SEC = 300
+
+
 def _nxt_tinh(args):
     """BC016 — Nhập xuất tồn nhà hàng. Trả (dict, mã HTTP); BC020 gọi với group_by=warehouse, page_size=0.
 
@@ -10032,8 +10040,16 @@ def _nxt_tinh(args):
             GROUP BY GKEY, ITEM_ID, COLKEY, IR
         """
         cur = get_connection().cursor()
-        cur.execute(sql, [f_dt] + wparams)
-        db_rows = cur.fetchall()
+        _cfg = _db_cfg() or {}
+        ck = (_cfg.get('server', ''), _cfg.get('database', ''), sql, tuple([f_dt] + wparams))
+        hit = _nxt_cache.get(ck)
+        if args.get("dung_lai") == "1" and hit is not None and (time.time() - hit[0]) < _NXT_CACHE_TTL_SEC:
+            db_rows = hit[1]
+        else:
+            cur.execute(sql, [f_dt] + wparams)
+            db_rows = cur.fetchall()
+            _nxt_cache.clear()
+            _nxt_cache[ck] = (time.time(), db_rows)
 
         # Danh mục tra tên — đều là bảng nhỏ (861 mặt hàng / 87 kho / 7 nhóm / vài chục loại CT).
         cur.execute("SELECT ITEM_ID, ITEM_NAME, UNIT_ID FROM dbo.DM_ITEM WITH (NOLOCK)")

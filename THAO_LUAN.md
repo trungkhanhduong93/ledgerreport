@@ -16,6 +16,41 @@
 
 ---
 
+## 08/12/2026 (tối) — Việc 63: xuất Excel có hộp tiến trình ngay khi bấm + BC016 / BC020 dùng lại số vừa Xem + sửa độ rộng cột Đầu kỳ BC016 — Claude Code tự làm · ✅ M1 + M2 DB thật + giao diện
+
+> 🚀 Đại Ca chốt *"ok r m"* (khuya 08 → 09/12/2026) ⇒ **`v2.1.19`**. Kết quả Actions + EXE ghi ở `NHAT_KY_CONG_VIEC.md` mục 08/12 tối.
+
+**Đại Ca 08/12/2026:** *"cái nút xuất excel khi t chọn nhiều đơn vị có điều kiện lọc báo cáo nó xuất lâu quá, không thấy phản hồi nên không rõ là có đang xuất hay
+không"* (BC020). Chốt (trả lời câu hỏi của Claude Code): **hộp ngay + bước + đồng hồ** · **dùng lại số vừa Xem** (5 phút) · **Claude Code tự làm**. Sau đó: *"sẵn sửa luôn
+cái độ rộng ô"* (cột Đầu kỳ BC016 — điểm mù ghi ở việc 62).
+
+**Gốc rễ:** 6 báo cáo xuất "đủ mọi trang" qua `exportFullXls` (BC008 · BC012 · BC014 · BC015 · BC016 · BC020) bấm xuất là **hỏi lại máy chủ cả kỳ** (BC016 / BC020 ~20–30s /
+tháng) mà **không hiện gì** — hộp "Đang xuất" chỉ bật sau khi số về + dựng xong bảng (dựng bảng vài nghìn dòng còn đứng màn vài giây).
+
+**Đã sửa:**
+- `exportFullXls` mở hộp ngay lúc bấm (`exportModal.buocXuat` = `lay` → `dung` → `ghi`, `batDau` cho đồng hồ). Trước khi dựng bảng chờ 1 khung hình (tối đa 120ms — cửa sổ thu nhỏ
+  thì `requestAnimationFrame` không chạy) để bước "Dựng bảng" kịp vẽ. `exportReportXls` gặp hộp 3 bước thì sang bước `ghi`, giữ đồng hồ; báo cáo chụp bảng trực tiếp (không qua
+  `exportFullXls`) giữ hộp cũ y nguyên. Lỗi đọc bảng ⇒ đóng hộp + báo lỗi (không để quay mãi). Tên file dùng chung `tenFileXlsx()`. `DongHoXuat` thêm prop `chiDaChay` (bỏ "đang ước tính").
+  Không % / không Hủy: bước lấy số là một câu máy chủ, không đo được tiến độ, câu đang chạy không dừng được.
+- Máy chủ `_nxt_tinh` giữ kết quả câu SQL chính 5 phút (`_nxt_cache`, 1 kết quả). **Chỉ yêu cầu xuất** (`dung_lai=1`, gửi từ `buildFullExportReq` BC016 + BC020) được dùng lại;
+  Xem luôn tính lại + ghi đè. Khoá = máy chủ + DB + câu SQL + tham số thật (quyền đơn vị, loại trừ, mọi ô lọc).
+- BC016: độ rộng 3 cột định danh gắn theo lớp `c16-ma / c16-ten / c16-dvt` thay `th/td:nth-child(1..3):not([colspan])` (bắt nhầm ô SL / GT đầu hàng tiêu đề 2 + ô số đầu của dòng
+  nhóm / dòng tổng ⇒ Đầu kỳ SL 92px, GT 250px, Nhập SL 48px).
+
+**Kiểm (Claude Code):**
+- M1: `ast` OK, không trùng hàm · Babel OK.
+- M2 DB thật (`test_client`, HEAD v2.1.18 vs bản mới), T11/2026, **25 đơn vị** nhiều dòng kho nhất: BC020 Xem 20,9s → xuất `dung_lai` **0,2s** (bản cũ xuất 20,3s); BC016 Xem 20,0s →
+  xuất **0,1s** (bản cũ 19,1s). JSON dùng lại = tính lại = HEAD. Đổi kiểu (cache đang giữ BC016) / bớt 1 đơn vị ⇒ tính lại, đúng số; lùi mốc 301s ⇒ tính lại (4 câu SQL), còn hạn 3 câu
+  (bỏ câu chính), bấm Xem luôn 4 câu.
+- ⚠️ So JSON phải cho lệch sai số cộng số thực (1e-9 tương đối): **chính HEAD gọi 2 lần cũng lệch ở chữ số thứ 10** (`16962962.299999997` / `16962962.3`) vì SQL trả dòng theo thứ tự
+  không cố định — không phải lỗi.
+- Giao diện (server thử 5052 + Chrome ngầm 1536×730, T01/2026): BC020 hộp hiện **0,19s** sau khi bấm, xong 5,4s · BC015 (không dùng lại) hộp hiện 0,05s, đồng hồ chạy suốt 7s lấy số,
+  xong 7,7s · BC016 xong 0,8s. Ảnh: hộp 3 bước + đồng hồ đúng. BC016 cột Mã / Tên / ĐVT = 92 / 250 / 48px, cột số co theo nội dung (Đầu kỳ T01 toàn "-" ⇒ 24px).
+- ⚠️ Cuối buổi thử thấy app của Đại Ca ở cổng 5050 đã tắt — bài thử **không** gọi `kill_process_on_port` (đã kiểm khớp chuỗi gỡ ở cả bản HEAD lẫn bản mới), chỉ tắt Chrome ngầm
+  `chrome_thu` của chính nó.
+
+---
+
 ## 08/12/2026 (chiều) — Việc 62: BC020 = báo cáo riêng y iPOS 5.7.1 (`RPT_QUANG2`) + ô chọn báo cáo lên hàng tab — Claude Code tự làm · ✅ M1 + giao diện + M2 DB thật
 
 > 🚀 Đại Ca xem bản thử *"ổn thì ổn rồi á"*, chốt *"phát hành luôn đi"* (08/12/2026) ⇒ **`v2.1.18`**. Kết quả Actions + EXE ghi ở `NHAT_KY_CONG_VIEC.md` mục 08/12 chiều.

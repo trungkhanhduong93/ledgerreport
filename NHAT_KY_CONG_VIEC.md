@@ -184,6 +184,21 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 
 ---
 
+## 08/12/2026 (tối) — Việc 63: xuất Excel có hộp tiến trình ngay khi bấm + BC016 / BC020 xuất dùng lại số vừa Xem + độ rộng cột Đầu kỳ BC016 · ✅ M1 + M2 DB thật + giao diện · 🚀 phát hành v2.1.19
+
+> ⏳ **Chưa phát hành** — chờ Đại Ca xem bản thử (server 5052) và chốt.
+> 🚀 **Phát hành `v2.1.19`** — Đại Ca chốt *"ok r m"* (khuya 08 → 09/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.18 → 2.1.19.
+> ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+
+Đại Ca 08/12/2026: xuất Excel BC020 chọn nhiều đơn vị *"xuất lâu quá, không thấy phản hồi"*. Chốt: hộp hiện ngay + 3 bước + đồng hồ · dùng lại số vừa Xem 5 phút · Claude Code tự làm;
+*"sẵn sửa luôn cái độ rộng ô"*. Chi tiết + số đo: `THAO_LUAN.md` mục *08/12/2026 (tối) — Việc 63*.
+- **Hộp tiến trình** hiện ngay khi bấm Xuất Excel ở BC008 · BC012 · BC014 · BC015 · BC016 · BC020: *Lấy số liệu → Dựng bảng → Ghi file Excel* + đồng hồ đã chạy.
+- **BC016 / BC020:** xuất trong 5 phút sau khi Xem (cùng bộ lọc) dùng lại số vừa tính — 25 đơn vị T11: **20,3s → 0,2s**, số trùng khít bản v2.1.18. Xem luôn tính lại.
+- **BC016:** cột Đầu kỳ SL / GT + Nhập SL hết bị ép 92 / 250 / 48px (CSS `:nth-child` bắt nhầm ô).
+- Mật khẩu SQL trong `config.json` **đã xoá** (giữ dòng `"password": ""`). Server thử 5052 vẫn chạy để Đại Ca xem. ⚠️ App 5050 của Đại Ca thấy đã tắt cuối buổi thử — bài thử không gọi lệnh tắt cổng.
+
+---
+
 ## 08/12/2026 (chiều) — Việc 62: BC020 · 5.7.1 Nhập xuất tồn hao hụt (báo cáo riêng y iPOS) + ô chọn báo cáo lên hàng tab · ✅ M1 + giao diện + M2 DB thật · 🚀 phát hành v2.1.18
 
 > 🚀 **Phát hành `v2.1.18`** — Đại Ca xem bản thử (*"ổn thì ổn rồi á"*), bảo đối chiếu lại rồi chốt *"phát hành luôn đi"* (08/12/2026) — không chờ xuất lại

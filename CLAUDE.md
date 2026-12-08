@@ -2,6 +2,9 @@
 
 > Mọi agent AI (Claude Code, Gemini, Cursor, Copilot, Antigravity…) và mọi dev mới **đọc file này trước**.
 > `GEMINI.md` và `AGENTS.md` chỉ là con trỏ về đây — đừng viết nội dung khác vào đó.
+> 🆕 **08/12/2026 (tối) — Việc 63: xuất Excel có hộp tiến trình ngay khi bấm** (6 báo cáo xuất "đủ mọi trang": 3 bước + đồng hồ) + **BC016 / BC020 xuất dùng lại số
+> vừa Xem 5 phút** (25 đơn vị T11: 20,3s → 0,2s) + **sửa độ rộng cột Đầu kỳ BC016** — Claude Code tự làm; ✅ M1 + M2 DB thật + giao diện · 🚀 **phát hành `v2.1.19`
+> 09/12/2026** (Đại Ca chốt *"ok r m"*). Xem § 4 Bẫy 9 *Hộp tiến trình…* + § 1.2 *BC020* + `THAO_LUAN.md` mục 08/12 tối.
 > 🆕 **08/12/2026 (chiều) — Việc 62: BC020 · 5.7.1 Nhập xuất tồn hao hụt** = báo cáo riêng chép y iPOS `RPT_QUANG2` (kho → mặt hàng, đủ bộ lọc iPOS + ô
 > Loại hàng, Gom theo Kho | Kho → Loại hàng, ô % mặc định 2%) + **ô chọn báo cáo lên hàng tab trên cùng** — Claude Code tự làm; ✅ M1 + giao diện + **M2 DB
 > thật** (BC016 cũ = mới trùng khít; BC020 168.456 ô lệch 0) + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.18` 08/12/2026** (Đại Ca chốt *"phát hành
@@ -57,7 +60,7 @@
 > § 1.1 *Cột của 9 bảng* + nhật ký việc 50.
 > ✅ **v2.1.2 — ĐÃ PHÁT HÀNH 06/10/2026, `Latest`, EXE máy Đại Ca = file CI** (cột ghim phải hụt 4px khi cuộn chạm cuối). Mục nhật ký *06/10/2026 — Phát hành v2.1.2*.
 > ✅ **v2.1.1 — 05/10/2026** (BC017 + việc 50). Mục nhật ký *05/10/2026 (khuya) — Phát hành v2.1.1*.
-> Cập nhật gần nhất: **08/12/2026** · **Bản mới nhất: `v2.1.18`** · `v2.1.0` (= code `v2.0.9`, Đại Ca chốt lên 2.1 — xem dòng ✅ v2.0.9 ngay dưới) · v2.0.6: **việc 41** đồng hồ đếm ngược khi xuất Excel Nhật ký chung
+> Cập nhật gần nhất: **09/12/2026** · **Bản mới nhất: `v2.1.19`** · `v2.1.0` (= code `v2.0.9`, Đại Ca chốt lên 2.1 — xem dòng ✅ v2.0.9 ngay dưới) · v2.0.6: **việc 41** đồng hồ đếm ngược khi xuất Excel Nhật ký chung
 > (đo + thử giao diện trên DB thật; bắt được lỗi làm hỏng hẳn xuất Excel chi tiết — **Bẫy 31**) + **việc 42** đăng nhập nhanh không
 > còn đá người ra khi Google chỉ là chưa trả lời được. Mục nhật ký *29/09/2026 — Phát hành v2.0.6*. EXE trên máy Đại Ca = đúng file CI.
 > Mục *28/09/2026 (khuya)*: **Đại Ca giữ Google Sheet, không chuyển Supabase** — đọc lý do trước khi đề xuất lại.
@@ -674,7 +677,10 @@ Nguồn `dbo.PO` + `dbo.PO_DETAIL` (**không có view**). 2026: 4.217 phiếu / 
   bộ mã dùng cho món bán của BC001) ⇒ gần hết vào "Chưa có loại hàng". Không phải lỗi; gán Loại hàng trong iPOS thì tự gom.
 - Máy chủ trả `dong` **dàn phẳng cho trang đang xem** (`loai` kho / nhom / hang, dòng kho + nhóm mang tổng đầy đủ, `tiep`), 1.000 dòng hàng / trang; xuất Excel
   `page_size=0` qua `exportFullXls`. CSS `bc020-table`: độ rộng cột chữ theo **lớp** `c20-…` — ⛔ đừng dùng `:nth-child` với tiêu đề nhiều tầng (bắt nhầm ô SL / GT;
-  BC016 đang dính: cột Đầu kỳ SL 92px, GT 250px).
+  BC016 từng dính: cột Đầu kỳ SL 92px, GT 250px — **đã sửa 08/12/2026 việc 63**, lớp `c16-ma / c16-ten / c16-dvt`).
+- ⚡ **Xuất Excel dùng lại số vừa Xem** *(việc 63, Đại Ca chốt 08/12/2026)*: `_nxt_tinh` giữ kết quả câu SQL chính 5 phút (`_nxt_cache`, 1 kết quả; khoá = máy chủ + DB + câu
+  SQL + tham số thật). **Chỉ** yêu cầu có `dung_lai=1` (xuất BC016 / BC020, `buildFullExportReq`) được dùng; Xem luôn tính lại + ghi đè. 25 đơn vị T11: xuất 20,3s → 0,2s.
+  ⛔ Đừng cho Xem dùng lại — sửa chứng từ xong bấm Xem phải thấy số mới. So JSON trước / sau thì cho lệch 1e-9 (cùng bản gọi 2 lần cũng lệch chữ số thứ 10).
 - Ẩn dòng mà mọi ô 5.7.1 = 0 (vd chỉ có xuất bán) ⇒ tập dòng = file iPOS (T10 trùng khít).
 
 #### BC016 — cột hao hụt *(việc 61, Đại Ca chốt 08/12/2026 — công thức + số đo: `THAO_LUAN.md` mục 08/12)*
@@ -932,6 +938,9 @@ DOM chỉ có trang hiện tại. Dùng helper `exportFullXls` (backend nhận `
 Backend phải chặn `ZeroDivisionError` khi `page_size=0`.
 ⚠️ Từ 25/09/2026 `exportReportXls` là hàm **async** mà `exportFullXls` dọn bảng tạm ngay khi nó trả về ⇒ phần
 **đọc bảng phải chạy đồng bộ, trước lệnh `await` đầu tiên**. Thêm `await` lên trên phần đọc bảng là xuất ra bảng rỗng.
+**Hộp tiến trình của `exportFullXls`** *(việc 63, 08/12/2026 — Đại Ca: bấm xuất 25–30s không thấy gì)*: mở **ngay lúc bấm** (`exportModal.buocXuat` `lay` → `dung` →
+`ghi` + `batDau` cho đồng hồ); `exportReportXls` gặp `buocXuat` thì chỉ sang bước `ghi`, không thay hộp. Thêm báo cáo xuất "đủ mọi trang" thì đi qua `exportFullXls` là
+tự có hộp — ⛔ đừng gọi thẳng `setFullExportRows` (mất hộp, quay về im lặng).
 
 ### Bẫy 10 — EXE đang chạy thì PyInstaller không ghi đè được
 Build báo SUCCESS nhưng file `dist\*.exe` không đổi. `taskkill /F /IM iPOS_Accounting_Report.exe /T` trước khi build.

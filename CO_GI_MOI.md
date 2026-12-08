@@ -16,6 +16,11 @@
 >   một lần), hiện tối đa 8 dòng, dư thì ghi "… và N thay đổi khác".
 > - Dòng không bắt đầu bằng `- ` (như khối ghi chú này) app bỏ qua.
 
+## v2.1.19
+- Xuất Excel: bấm là hiện ngay hộp tiến trình (Lấy số liệu → Dựng bảng → Ghi file Excel) kèm đồng hồ, không còn phải chờ mà không biết có đang xuất hay không
+- Nhập xuất tồn nhà hàng (BC016) và Nhập xuất tồn hao hụt (BC020): xuất Excel ngay sau khi Xem nhanh hơn hẳn — dùng lại số vừa xem, không phải tính lại
+- Nhập xuất tồn nhà hàng: cột Đầu kỳ không còn bị kéo rộng bất thường
+
 ## v2.1.18
 - Nhập xuất tồn hao hụt (giá trị) — BC020 mới: báo cáo theo đúng mẫu 5.7.1 của iPOS — nhập, xuất, tồn phần mềm, tồn thực tế và bồi thường hao hụt từng mặt hàng theo kho
 - Nhập xuất tồn hao hụt: lọc theo Kho, Nhóm hàng, Hàng hoá, Nhóm công việc, Công việc, Loại hàng; gom theo Kho hoặc Kho → Loại hàng; ô "Hao hụt cho phép (%)" mặc định 2%

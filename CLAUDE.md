@@ -4,7 +4,7 @@
 > `GEMINI.md` và `AGENTS.md` chỉ là con trỏ về đây — đừng viết nội dung khác vào đó.
 > 🆕 **08/12/2026 (tối) — Việc 63: xuất Excel có hộp tiến trình ngay khi bấm** (6 báo cáo xuất "đủ mọi trang": 3 bước + đồng hồ) + **BC016 / BC020 xuất dùng lại số
 > vừa Xem 5 phút** (25 đơn vị T11: 20,3s → 0,2s) + **sửa độ rộng cột Đầu kỳ BC016** — Claude Code tự làm; ✅ M1 + M2 DB thật + giao diện · 🚀 **phát hành `v2.1.19`
-> 09/12/2026** (Đại Ca chốt *"ok r m"*). Xem § 4 Bẫy 9 *Hộp tiến trình…* + § 1.2 *BC020* + `THAO_LUAN.md` mục 08/12 tối.
+> 09/12/2026** (Đại Ca chốt *"ok r m"*) — ✅ **`Latest`, EXE máy Đại Ca = file CI** (thay trực tiếp, chưa mở thử). Xem § 4 Bẫy 9 *Hộp tiến trình…* + § 1.2 *BC020* + `THAO_LUAN.md` mục 08/12 tối.
 > 🆕 **08/12/2026 (chiều) — Việc 62: BC020 · 5.7.1 Nhập xuất tồn hao hụt** = báo cáo riêng chép y iPOS `RPT_QUANG2` (kho → mặt hàng, đủ bộ lọc iPOS + ô
 > Loại hàng, Gom theo Kho | Kho → Loại hàng, ô % mặc định 2%) + **ô chọn báo cáo lên hàng tab trên cùng** — Claude Code tự làm; ✅ M1 + giao diện + **M2 DB
 > thật** (BC016 cũ = mới trùng khít; BC020 168.456 ô lệch 0) + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.18` 08/12/2026** (Đại Ca chốt *"phát hành

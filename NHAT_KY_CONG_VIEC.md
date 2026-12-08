@@ -189,6 +189,7 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 > ⏳ **Chưa phát hành** — chờ Đại Ca xem bản thử (server 5052) và chốt.
 > 🚀 **Phát hành `v2.1.19`** — Đại Ca chốt *"ok r m"* (khuya 08 → 09/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.18 → 2.1.19.
 > ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+> ✅ **Bổ sung 09/12/2026 ~00:05:** push `ed5bc6c..e574789` (1 commit). Actions run `48113107374` **`success`**, Release `v2.1.19` = **`Latest`**, tag → `e574789`. Digest EXE `bc6426eb…` (13.865.332 B). EXE máy Đại Ca (`dist\`) = **file CI** (tải về, SHA256 khớp digest, FileVersion 2.1.19) — thay trực tiếp lúc app đang tắt, chưa mở thử. Server thử 5052 + Chrome ngầm **đã tắt**; mật khẩu SQL trong `config.json` trống (giữ dòng).
 
 Đại Ca 08/12/2026: xuất Excel BC020 chọn nhiều đơn vị *"xuất lâu quá, không thấy phản hồi"*. Chốt: hộp hiện ngay + 3 bước + đồng hồ · dùng lại số vừa Xem 5 phút · Claude Code tự làm;
 *"sẵn sửa luôn cái độ rộng ô"*. Chi tiết + số đo: `THAO_LUAN.md` mục *08/12/2026 (tối) — Việc 63*.

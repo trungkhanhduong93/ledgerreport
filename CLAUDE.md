@@ -2,6 +2,10 @@
 
 > Mọi agent AI (Claude Code, Gemini, Cursor, Copilot, Antigravity…) và mọi dev mới **đọc file này trước**.
 > `GEMINI.md` và `AGENTS.md` chỉ là con trỏ về đây — đừng viết nội dung khác vào đó.
+> 🆕 **08/12/2026 — Việc 61: BC016 thêm cột hao hụt** chép y báo cáo iPOS **5.7.1 (`RPT_QUANG2`)** — Tồn phần mềm · Tồn thực tế · Chênh lệch hao hụt ·
+> Hao hụt cho phép (ô %, mặc định 2%) · Bồi thường + mã hàng khác hoa/thường gộp về mã danh mục — Claude Code tự làm; ✅ M1 + giao diện + M2 + **M4 khớp
+> file iPOS T10 211.904 ô, lệch 0** · 🚀 **phát hành `v2.1.17` 08/12/2026** (Đại Ca chốt *"ok chơi lun đi"*). Xem § 1.2 *BC016 — cột hao hụt* +
+> `THAO_LUAN.md` mục 08/12.
 > 🆕 **03/12/2026 — Việc 60: BC019 · Báo cáo bán hàng (Doanh thu nguyên)** = đơn vị × nguồn đơn (số y BC015, mặc định chỉ Tiền hàng, Cấu hình cột thêm
 > 7 cột tiền) + nút **Gồm / Bỏ kho tổng** + dòng **"Cách tính:"** trên thẻ BC018 / BC019 — Claude Code tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB
 > thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.16` 03/12/2026** — ✅ **`Latest`, EXE máy Đại Ca = file CI** (thay trực tiếp, chưa mở
@@ -49,7 +53,7 @@
 > § 1.1 *Cột của 9 bảng* + nhật ký việc 50.
 > ✅ **v2.1.2 — ĐÃ PHÁT HÀNH 06/10/2026, `Latest`, EXE máy Đại Ca = file CI** (cột ghim phải hụt 4px khi cuộn chạm cuối). Mục nhật ký *06/10/2026 — Phát hành v2.1.2*.
 > ✅ **v2.1.1 — 05/10/2026** (BC017 + việc 50). Mục nhật ký *05/10/2026 (khuya) — Phát hành v2.1.1*.
-> Cập nhật gần nhất: **03/12/2026** · **Bản mới nhất: `v2.1.16`** · `v2.1.0` (= code `v2.0.9`, Đại Ca chốt lên 2.1 — xem dòng ✅ v2.0.9 ngay dưới) · v2.0.6: **việc 41** đồng hồ đếm ngược khi xuất Excel Nhật ký chung
+> Cập nhật gần nhất: **08/12/2026** · **Bản mới nhất: `v2.1.17`** · `v2.1.0` (= code `v2.0.9`, Đại Ca chốt lên 2.1 — xem dòng ✅ v2.0.9 ngay dưới) · v2.0.6: **việc 41** đồng hồ đếm ngược khi xuất Excel Nhật ký chung
 > (đo + thử giao diện trên DB thật; bắt được lỗi làm hỏng hẳn xuất Excel chi tiết — **Bẫy 31**) + **việc 42** đăng nhập nhanh không
 > còn đá người ra khi Google chỉ là chưa trả lời được. Mục nhật ký *29/09/2026 — Phát hành v2.0.6*. EXE trên máy Đại Ca = đúng file CI.
 > Mục *28/09/2026 (khuya)*: **Đại Ca giữ Google Sheet, không chuyển Supabase** — đọc lý do trước khi đề xuất lại.
@@ -606,7 +610,7 @@ Nguồn `dbo.PO` + `dbo.PO_DETAIL` (**không có view**). 2026: 4.217 phiếu / 
 | BC013 | **Tổng hợp phát sinh công nợ** | `/api/debt_summary` | BALANCE_VIEW + LEDGER |
 | BC014 | 6.2 — Bảng kê hoá đơn bán ra | `/api/vat_sales_report` | VAT_TRANSACTION_VIEW (`DEBIT_CREDIT='CRD'`) |
 | BC015 | Bán hàng theo nguồn đơn | `/api/sale_by_source` | SALE_VIEW (`STATUS='POSTED'`, **bỏ `TRAN_ID='XDCNB'`** từ 06/11/2026) ⋈ DM_EXTRA_2 (nguồn đơn = `EXTRA_ID_2`) ⋈ DM_ORGANIZATION; `mode=summary`/`detail` (thêm dòng theo ngày); ô **Nguồn đơn** `source_ids` (mã giả `(TRONG)` = nguồn trống); câu SQL **dùng chung BC019** (`_bc015_truy_van`) |
-| BC016 | Nhập xuất tồn nhà hàng | `/api/nxt` | WAREHOUSE_VIEW + DM_ITEM / DM_WAREHOUSE / DM_ITEM_CLASS / SYS_TRAN; nhập–xuất trong kỳ là **cột động theo `TRAN_ID`**; `group_by=class`/`warehouse`; ô **Kho** `wh_ids` + **Hàng hoá** `item_ids` (06/11/2026) |
+| BC016 | Nhập xuất tồn nhà hàng | `/api/nxt` | WAREHOUSE_VIEW + DM_ITEM / DM_WAREHOUSE / DM_ITEM_CLASS / SYS_TRAN; nhập–xuất trong kỳ là **cột động theo `TRAN_ID`**; `group_by=class`/`warehouse`; ô **Kho** `wh_ids` + **Hàng hoá** `item_ids` (06/11/2026); **cột hao hụt** chép y iPOS 5.7.1 (08/12/2026) |
 | BC017 | **Báo cáo bán hàng** (mẫu iPOS "3.1", để **đối chiếu doanh thu**) | `/api/sale_detail` (+ `/export`) | SALE_VIEW (`POSTED`, mặc định **`TRAN_ID IN ('BHVAT','BHK')`**); 3 kiểu xem (Đơn vị · Đơn vị→Ngày · Đơn vị→Nguồn đơn) × Chi tiết / Tổng hợp; **8 cột tiền = đúng bộ BC015**; cột cấu hình được |
 | BC018 | **Doanh thu thuần theo chi nhánh** (theo file Excel Đại Ca lập 03/11/2026) | `/api/dt_thuan_chi_nhanh` | LEDGER (PS Có 511 − PS Nợ 521, bỏ kết chuyển) × tháng (`kieu=ngay`: × ngày, tối đa 62 ngày); nhóm = đơn vị cha `DM_ORGANIZATION`; `bo_bnb=1` trừ bán hàng nội bộ (câu riêng) |
 | BC019 | **Báo cáo bán hàng (Doanh thu nguyên)** — đơn vị × nguồn đơn (Đại Ca chốt 03/12/2026) | `/api/dt_nguyen_nguon_don` | **Đúng câu BC015 tổng hợp** (`_bc015_truy_van`), xoay ở Python: dòng = đơn vị, cột = nguồn × 8 cột tiền; `bo_kho_tong=1` bỏ đơn vị tên "Kho tổng…" |
@@ -649,6 +653,20 @@ Nguồn `dbo.PO` + `dbo.PO_DETAIL` (**không có view**). 2026: 4.217 phiếu / 
 - ⚠️ Đối chứng trước / sau trên **tháng đang có người nhập** (T11 lúc 03/12) là số tự đổi giữa 2 lần gọi — so trên tháng đã đứng yên.
 - **Dòng "Cách tính:" trên thẻ báo cáo** = khoá `cach_tinh` trong `REPORT_TYPES` (Đại Ca chốt 03/12/2026: ngắn gọn, dễ hiểu) — hiện có ở BC018 + BC019;
   không có khoá ⇒ thẻ y cũ. ⚠️ 1366px cột trái mở rộng: cụm Xem / Xuất rớt dòng 2 (y BC017 / BC018); 1536px một dòng.
+
+#### BC016 — cột hao hụt *(việc 61, Đại Ca chốt 08/12/2026 — công thức + số đo: `THAO_LUAN.md` mục 08/12)*
+
+- **Chép y báo cáo iPOS "5.7.1 - Báo cáo nhập xuất tồn hao hụt (giá trị)" = `RPT_QUANG2`.** Báo cáo tự thiết kế của iPOS **đọc được trong DB**:
+  `SYS_REPORTFIELD.FORMULA` (công thức cột) + `SYS_REPORT_FORMULA_DETAIL.SQLSTRING` (nguồn số từng cột, nối `FR_KEY` = `SYS_REPORT_FORMULA.PR_KEY`) +
+  `SYS_RESOURCE` (`RPTF_<mã>_<cột>` = tiêu đề). Bộ mã chép vào `NXT_HH_NHAP` / `NXT_HH_XUAT` / `NXT_HH_CHENH` / `NXT_HH_DINH_LUONG` (`server.py`).
+- Chênh lệch hao hụt = xuất `XDC`+`XKHOKK`+`ADJUST` (ròng) · Cho phép = **% × xuất định lượng** `XKHO`+`XKHO2`+`XKHODLK` (ô `hhcp` trong Bộ lọc nâng cao,
+  trống = 2 — trình duyệt tự nhân, không gọi máy chủ) · Bồi thường = Chênh lệch − Cho phép, **để âm** (iPOS không chặn) · Tồn phần mềm = Tồn thực tế + Chênh lệch.
+- ⛔ **"Tồn thực tế" ≠ "Cuối kỳ" là CỐ Ý**: công thức iPOS không tính `NDC`, `NSC`, `BH/BHK/BHVAT/BHAPP/BHTONG` — Đại Ca chốt chép y iPOS. Đừng "sửa giúp".
+- Câu SQL BC016 **không đổi**: máy chủ cộng `ttt_*` / `hh_*` / `dl_*` từ số theo `TRAN_ID` sẵn có. Khoá nhóm cột **đúng 2 ký tự** (`pm tt hh cp bt`) — khoá dài
+  hơn bị phần tiêu đề coi là cột loại CT (`n:…` / `x:…`).
+- Dòng câm xét **cả cột hao hụt** (xuất định lượng bị kiểm kê thừa bù đúng bằng nó vẫn hiện, như iPOS) · mã hàng / kho / nhóm khác hoa thường trên chứng từ
+  (`SR-CAFe`, `zipper6`) **quy về mã danh mục** trước khi gom (`ma_chuan_item` / `ma_chuan_nhom`) — trước 08/12 bị tách 2 dòng.
+- M4: khớp file iPOS T10/2026 mọi kho **7.568 dòng, 211.904 ô, lệch 0**. ⚠️ So lại thì chạy BC016 **sát giờ xuất file iPOS** — tháng chưa khoá số tự đổi.
 
 #### BC017 — Báo cáo bán hàng *(thêm 02–04/10/2026, Đại Ca chốt theo ảnh mẫu iPOS — chi tiết: nhật ký việc 49)*
 

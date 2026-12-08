@@ -2250,6 +2250,8 @@ window.showConnectionLost = function() {
             // bằng { ...filters } ⇒ đặt trùng tên tham số là danh sách tự lọc theo ô của báo cáo. Gửi máy chủ CHỈ qua thamSoLoaiTru.
             { id: 'donvi_bo', ten: 'Loại trừ đơn vị', khoa: 'bc_org_ids_bo',  co: () => true, macDinhTrong: true },
             { id: 'kho_bo',   ten: 'Loại trừ kho',    khoa: 'bc_wh_ids_bo',   co: (t) => t === 'BC016' || t === 'BC017', macDinhTrong: true },
+            // BC016 (08/12/2026, việc 61): % hao hụt cho phép — ô nhập số, không gửi máy chủ (trình duyệt tự nhân). Trống = 2%.
+            { id: 'hhcp',     ten: 'Hao hụt cho phép (%)', khoa: 'bc_hh_ty_le', co: (t) => t === 'BC016', macDinhTrong: true },
         ];
         // Thứ tự mặc định RIÊNG của báo cáo (thiếu thì theo thứ tự O_LOC_BAO_CAO). BC017 theo đúng thứ tự hộp lọc iPOS:
         // Kho · Nhóm hàng hoá · Hàng hoá · Nhóm đối tượng · Đối tượng · Nhóm công việc · Công việc — 3 ô đầu đứng ngoài.
@@ -2348,9 +2350,15 @@ window.showConnectionLost = function() {
         const cotThemXin = (bc, an) => (XIN_COT_BC[bc] ? [...XIN_COT_BC[bc]].filter(k => !an.includes(k)).join(',') : '');
         const laMacDinhCotBC = (bc, an) => { const m = AN_MAC_DINH_BC[bc] || []; return an.length === m.length && an.every(k => m.includes(k)); };
         // BC016 — nhóm cột theo đúng thứ tự cặp số của nxtCells: Đầu kỳ · Cộng nhập · từng loại nhập · Cộng xuất · từng loại xuất · Cuối kỳ.
-        const nhomBC016 = (colsIn, colsOut) => [
+        // Cột hao hụt (việc 61, Đại Ca chốt 08/12/2026) — chép y báo cáo iPOS 5.7.1 (RPT_QUANG2), đứng sau Cuối kỳ. ⛔ Khoá đúng 2 ký tự:
+        // khoá dài hơn bị phần tiêu đề coi là cột loại CT (n:… / x:…). tyLe = % hao hụt cho phép (ô trong Bộ lọc nâng cao, mặc định 2).
+        const nhomBC016 = (colsIn, colsOut, tyLe = 2) => [
             ['dk', 'Đầu kỳ'], ['cn', 'Cộng nhập'], ...colsIn.map(c => ['n:' + c.tran_id, 'Nhập — ' + c.name]),
-            ['cx', 'Cộng xuất'], ...colsOut.map(c => ['x:' + c.tran_id, 'Xuất — ' + c.name]), ['ck', 'Cuối kỳ']];
+            ['cx', 'Cộng xuất'], ...colsOut.map(c => ['x:' + c.tran_id, 'Xuất — ' + c.name]), ['ck', 'Cuối kỳ'],
+            ['pm', 'Tồn phần mềm'], ['tt', 'Tồn thực tế'], ['hh', 'Chênh lệch hao hụt'],
+            ['cp', `Hao hụt cho phép (${String(tyLe).replace('.', ',')}% định lượng)`], ['bt', 'Bồi thường']];
+        // % hao hụt cho phép của BC016: ô trống / gõ sai ⇒ 2 (mặc định iPOS 5.7.1). Nhận cả dấu phẩy thập phân.
+        const tyLeHaoHut = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n >= 0 && n <= 100 ? n : 2; };
         // Đọc cấu hình đã lưu; bỏ mã không còn áp dụng, mã MỚI (chưa có trong bản lưu) nối cuối và mặc định TẮT.
         // localStorage có thể ném lỗi / rỗng (cửa sổ ẩn danh, bị xoá) ⇒ luôn có đường về mặc định.
         // `toiDa` = số ô tối đa đứng ngoài, TÍNH CẢ ô Thời gian. Báo cáo TC = 4, danh sách = 3 (Đại Ca chốt 25/09).
@@ -2624,7 +2632,7 @@ window.showConnectionLost = function() {
             const oCoGiaTri = (id) => { const o = O_LOC_BAO_CAO.find(x => x.id === id); const v = o && filters[o.khoa]; return Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim()); };
             const soDangLocTrong = cfgLoc.thuTu.filter(id => !cfgLoc.ngoai.includes(id) && oCoGiaTri(id)).length;
             // "Xoá tất cả" = bỏ giá trị MỌI ô lọc của báo cáo này (cả ngoài lẫn trong), trừ Thời gian.
-            const xoaTatCaOLoc = () => setFilters(p => { const m = { ...p }; oLocCo.forEach(o => { m[o.khoa] = o.khoa === 'tran_no' ? '' : []; }); return m; });
+            const xoaTatCaOLoc = () => setFilters(p => { const m = { ...p }; oLocCo.forEach(o => { m[o.khoa] = (o.khoa === 'tran_no' || o.khoa === 'bc_hh_ty_le') ? '' : []; }); return m; });
             // orgsLoc = đơn vị trong quyền (việc 10); không truyền thì đủ danh sách như cũ
             const nguonOLoc = { donvi: orgsLoc || meta.orgs, tk: meta.accounts, cv: meta.jobs, doituong: meta.pr_details, tkdu: meta.accounts,
                 // BC017: danh mục nhóm do /api/metadata trả (máy chủ cũ không có ⇒ rỗng); Loại CT = đúng các mã của SALE_VIEW
@@ -2639,6 +2647,14 @@ window.showConnectionLost = function() {
                     <div key={id} className={lop}>
                         <div className="label-text">Số chứng từ</div>
                         <input value={filters.tran_no || ''} onChange={e => { const v = e.target.value; setFilters(p => ({ ...p, tran_no: v })); }} placeholder="Nhập số chứng từ"
+                            className="w-full h-[32px] px-3 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400" />
+                    </div>
+                );
+                // BC016 — % hao hụt cho phép (việc 61): gõ là cột Cho phép / Bồi thường tính lại ngay, không hỏi máy chủ.
+                if (id === 'hhcp') return (
+                    <div key={id} className={lop}>
+                        <div className="label-text">{o.ten}</div>
+                        <input value={filters.bc_hh_ty_le || ''} inputMode="decimal" onChange={e => { const v = e.target.value; setFilters(p => ({ ...p, bc_hh_ty_le: v })); }} placeholder="2"
                             className="w-full h-[32px] px-3 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400" />
                     </div>
                 );
@@ -3602,19 +3618,29 @@ window.showConnectionLost = function() {
             const nxtGroups = (nxt && nxt.groups) || [];
             // Ô số của BC016: dùng chung formatNum nên 0 ra "-" và số âm nằm trong ngoặc ()
             // — số lượng xuất âm là xuất điều chỉnh, form kế toán trình bày bằng ngoặc đơn.
-            const nxtCellsDu = (o) => ([
-                o.open_qty, o.open_amt, o.in_qty, o.in_amt,
-                ...nxtColsIn.flatMap(c => (o.in && o.in[c.tran_id]) || [0, 0]),
-                o.out_qty, o.out_amt,
-                ...nxtColsOut.flatMap(c => (o.out && o.out[c.tran_id]) || [0, 0]),
-                o.close_qty, o.close_amt,
-            ]);
+            // Cột hao hụt (việc 61) — chép y iPOS 5.7.1: Tồn phần mềm = Tồn thực tế + Chênh lệch · Cho phép = % × Xuất định lượng ·
+            // Bồi thường = Chênh lệch − Cho phép, ĐỂ ÂM như iPOS (Đại Ca chốt 08/12/2026). Mọi phép đều tuyến tính ⇒ tính trên tổng nhóm /
+            // tổng cuối cũng ra đúng tổng các dòng.
+            const tyLe16 = tyLeHaoHut(filters.bc_hh_ty_le);
+            const nxtCellsDu = (o) => {
+                const hhQ = o.hh_qty || 0, hhA = o.hh_amt || 0;
+                const cpQ = (o.dl_qty || 0) * tyLe16 / 100, cpA = (o.dl_amt || 0) * tyLe16 / 100;
+                return [
+                    o.open_qty, o.open_amt, o.in_qty, o.in_amt,
+                    ...nxtColsIn.flatMap(c => (o.in && o.in[c.tran_id]) || [0, 0]),
+                    o.out_qty, o.out_amt,
+                    ...nxtColsOut.flatMap(c => (o.out && o.out[c.tran_id]) || [0, 0]),
+                    o.close_qty, o.close_amt,
+                    (o.ttt_qty || 0) + hhQ, (o.ttt_amt || 0) + hhA, o.ttt_qty || 0, o.ttt_amt || 0,
+                    hhQ, hhA, cpQ, cpA, hhQ - cpQ, hhA - cpA,
+                ];
+            };
             // Cấu hình cột BC016 (05/10/2026): nhóm đang hiện + SL / GT. hien16[i] = ô thứ i của nxtCellsDu có hiện không (cặp SL, GT
             // của nhóm i/2). nxtCells chỉ trả ô đang hiện ⇒ mọi dòng (nhóm, hàng, tổng) đều theo; để mặc định thì y như trước.
             const an16 = new Set(anBC('BC016'));
-            const nhom16 = nhomBC016(nxtColsIn, nxtColsOut).filter(([g]) => !an16.has(g));
+            const nhom16 = nhomBC016(nxtColsIn, nxtColsOut, tyLe16).filter(([g]) => !an16.has(g));
             const co16 = { sl: !an16.has('sl'), gt: !an16.has('gt') };
-            const hien16 = nhomBC016(nxtColsIn, nxtColsOut).flatMap(([g]) => [!an16.has(g) && co16.sl, !an16.has(g) && co16.gt]);
+            const hien16 = nhomBC016(nxtColsIn, nxtColsOut, tyLe16).flatMap(([g]) => [!an16.has(g) && co16.sl, !an16.has(g) && co16.gt]);
             const nxtCells = (o) => nxtCellsDu(o).filter((_, i) => hien16[i]);
             const nxtColSpanHien = 3 + hien16.filter(Boolean).length;
 
@@ -3738,7 +3764,7 @@ window.showConnectionLost = function() {
                                         ghiChu = 'Mặc định chỉ Tiền hàng. Mỗi cột tick thêm tách theo từng nguồn đơn. Nhớ trên máy này. File Excel theo đúng các cột đang hiện.';
                                     } else {
                                         // BC016: nhóm cột lấy từ số liệu đang có (loại nhập / xuất đổi theo kỳ). Phải còn ít nhất một nhóm và một kiểu số.
-                                        const nhom = nhomBC016(nxtColsIn, nxtColsOut);
+                                        const nhom = nhomBC016(nxtColsIn, nxtColsOut, tyLe16);
                                         ds = [['#so', 'Kiểu số'], ['sl', 'Số lượng (SL)'], ['gt', 'Giá trị (GT)'], ['#nhom', 'Nhóm cột'], ...nhom];
                                         khoaCot = (k, a) => (k === 'sl' || k === 'gt') ? ['sl', 'gt'].filter(x => !a.has(x)).length <= 1
                                             : nhom.filter(([g]) => !a.has(g)).length <= 1;
@@ -7398,7 +7424,9 @@ window.showConnectionLost = function() {
                 // BC015 (06/11/2026): ô Nguồn đơn
                 source_ids: [],
                 // Ô loại trừ (06/11/2026) — khoá RIÊNG bc_…_bo, xem O_LOC_BAO_CAO
-                bc_org_ids_bo: [], bc_wh_ids_bo: [] });
+                bc_org_ids_bo: [], bc_wh_ids_bo: [],
+                // BC016 (08/12/2026): % hao hụt cho phép — chuỗi gõ tay, trống = 2% (tyLeHaoHut)
+                bc_hh_ty_le: '' });
             const [pagination, setPagination] = useState({ total_rows: 0, total_pages: 1, page: 1 });
             const [summary, setSummary] = useState({ total_debit: 0, total_credit: 0 });
             const [colSearch, setColSearch] = useState({});

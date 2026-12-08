@@ -9905,6 +9905,16 @@ NXT_TRAN_ORDER_OUT = ["BH", "BHVAT", "BHK", "XDCNB", "BNB", "XKHOSXBTP", "XKHO",
                       "XKHODLK", "XKHOHN", "XHUY", "XKHOCCDC", "XSC", "XKHOKK", "XDC"]
 # XKHOCCDC (Xuất kho công cụ dụng cụ) — mã mới thêm vào SYS_TRAN 10/2026, Đại Ca chốt 12/10/2026 đứng ngay sau Xuất hủy.
 
+# Cột hao hụt BC016 (việc 61, Đại Ca chốt 08/12/2026: chép y báo cáo iPOS RPT_QUANG2 "5.7.1 - Báo cáo nhập xuất tồn hao hụt
+# (giá trị)" — bộ mã đọc từ SYS_REPORT_FORMULA_DETAIL.SQLSTRING, công thức từ SYS_REPORTFIELD.FORMULA).
+# ⚠️ "Tồn thực tế" của iPOS chỉ cộng / trừ ĐÚNG các mã dưới đây ⇒ BỎ SÓT NDC, NSC (nhập) và BH/BHK/BHVAT/BHAPP/BHTONG (xuất bán)
+# ⇒ khác cột Cuối kỳ khi kỳ có các mã đó. Đại Ca chốt chép y iPOS — đừng "sửa giúp" cho bằng Cuối kỳ.
+NXT_HH_NHAP = ("NM", "NMND", "NMTU", "NKHO", "NDCNB", "MNB", "NSP")
+NXT_HH_XUAT = ("XCK", "XDCNB", "BNB", "XKHOSXBTP", "XKHO", "XKHO2", "XKHODLK", "XDC", "XKHOKK", "ADJUST",
+               "XHUY", "XKHOCCDC", "XKHOHN", "XKHOSD", "XKHOTLNCC", "XHUYHH", "XHUYHHSD", "XSC")
+NXT_HH_CHENH = ("XDC", "XKHOKK", "ADJUST")          # Chênh lệch hao hụt (ròng — dòng âm = kiểm thấy thừa)
+NXT_HH_DINH_LUONG = ("XKHO", "XKHO2", "XKHODLK")    # Xuất định lượng — nền của mức hao hụt cho phép (% do trình duyệt nhân)
+
 
 def _nxt_open_cutoff(from_dt):
     """Mốc dồn tồn đầu kỳ = 01/01 của NĂM TÀI CHÍNH chứa from_date — KHÔNG dồn từ đầu dữ liệu.
@@ -10018,13 +10028,21 @@ def get_nxt():
         cur.execute("SELECT CAST(TRAN_ID AS NVARCHAR(100)), TRAN_NAME FROM dbo.SYS_TRAN WITH (NOLOCK)")
         tran_names = {(r[0] or '').strip(): (r[1] or '').strip() for r in cur.fetchall()}
 
+        # Mã gõ khác hoa/thường trên chứng từ (SR-CAFe / SR-CAFE, zipper6 / ZIPPER6): SQL gom không phân biệt hoa thường nhưng
+        # mỗi nhóm (COLKEY, IR) trả về một kiểu chữ tuỳ ý ⇒ dict Python tách 2 dòng, Bồi thường từng dòng sai dấu so với iPOS 5.7.1
+        # (T10/2026: 4 cặp). Quy về đúng mã trong danh mục — Đại Ca chốt sửa 08/12/2026 (việc 61). Mã không có trong danh mục giữ nguyên.
+        ma_chuan_item = {k.upper(): k for k in item_info}
+        ma_chuan_nhom = {k.upper(): k for k in group_names}
+
         # -- Gom cây: nhóm -> mặt hàng -----------------------------------------
         groups, gorder = {}, []
         used_in, used_out = {}, {}     # TRAN_ID -> True nếu có phát sinh khác 0
 
         for r in db_rows:
             gkey = (r[0] or '').strip()
+            gkey = ma_chuan_nhom.get(gkey.upper(), gkey)
             item_id = (r[1] or '').strip()
+            item_id = ma_chuan_item.get(item_id.upper(), item_id)
             colkey = (r[2] or '').strip()
             ir = (r[3] or '').strip()
             qty, amt = float(r[4] or 0), float(r[5] or 0)
@@ -10066,8 +10084,21 @@ def get_nxt():
         keys_out = [c["tran_id"] for c in cols_out]
 
         # -- Dựng dòng + cộng tổng ---------------------------------------------
-        TOT_FIELDS = ("open_qty", "open_amt", "in_qty", "in_amt",
-                      "out_qty", "out_amt", "close_qty", "close_amt")
+        TOT_FIELDS_GOC = ("open_qty", "open_amt", "in_qty", "in_amt",
+                          "out_qty", "out_amt", "close_qty", "close_amt")
+        # Cột hao hụt (việc 61): ttt = Tồn thực tế kiểu iPOS · hh = Chênh lệch hao hụt · dl = Xuất định lượng.
+        # Dòng câm xét CẢ cột hao hụt: xuất định lượng bị kiểm kê thừa bù đúng bằng nó (vd BTP-AIYU CH.101TQD T10/2026: −3.135 / +3.135)
+        # thì 8 cột gốc = 0 nhưng hao hụt / bồi thường có số — iPOS 5.7.1 vẫn hiện (đo 08/12/2026: thêm 9 dòng T10, khớp iPOS).
+        TOT_FIELDS = TOT_FIELDS_GOC + ("ttt_qty", "ttt_amt", "hh_qty", "hh_amt", "dl_qty", "dl_amt")
+
+        def cong_ma(d, ma):
+            q = a = 0.0
+            for k in ma:
+                c = d.get(k)
+                if c:
+                    q += c[0]
+                    a += c[1]
+            return q, a
 
         def blank_tot():
             d = {f: 0.0 for f in TOT_FIELDS}
@@ -10096,6 +10127,10 @@ def get_nxt():
                 in_amt = sum(it["in"].get(k, (0.0, 0.0))[1] for k in keys_in)
                 out_qty = sum(it["out"].get(k, (0.0, 0.0))[0] for k in keys_out)
                 out_amt = sum(it["out"].get(k, (0.0, 0.0))[1] for k in keys_out)
+                hn_q, hn_a = cong_ma(it["in"], NXT_HH_NHAP)
+                hx_q, hx_a = cong_ma(it["out"], NXT_HH_XUAT)
+                hh_q, hh_a = cong_ma(it["out"], NXT_HH_CHENH)
+                dl_q, dl_a = cong_ma(it["out"], NXT_HH_DINH_LUONG)
                 row = {
                     "item_id": iid, "item_name": it["item_name"], "unit": it["unit"],
                     "open_qty": it["open_qty"], "open_amt": it["open_amt"],
@@ -10103,6 +10138,8 @@ def get_nxt():
                     "out_qty": out_qty, "out_amt": out_amt,
                     "close_qty": it["open_qty"] + in_qty - out_qty,
                     "close_amt": it["open_amt"] + in_amt - out_amt,
+                    "ttt_qty": it["open_qty"] + hn_q - hx_q, "ttt_amt": it["open_amt"] + hn_a - hx_a,
+                    "hh_qty": hh_q, "hh_amt": hh_a, "dl_qty": dl_q, "dl_amt": dl_a,
                     "in": {k: it["in"].get(k, [0.0, 0.0]) for k in keys_in},
                     "out": {k: it["out"].get(k, [0.0, 0.0]) for k in keys_out},
                 }

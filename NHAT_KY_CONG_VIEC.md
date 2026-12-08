@@ -184,6 +184,25 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 
 ---
 
+## 08/12/2026 — Việc 61: BC016 thêm cột hao hụt (chép y iPOS 5.7.1 `RPT_QUANG2`) · ✅ M1 + giao diện + M2/M4 DB thật · 🚀 phát hành v2.1.17
+
+> 🚀 **Phát hành `v2.1.17`** — Đại Ca chốt *"ok chơi lun đi"* (08/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.16 → 2.1.17.
+> ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+
+Đại Ca 08/12/2026: *"t muốn có thêm các cột tính toán hao hụt"* cho BC016, đưa mã báo cáo iPOS **`RPT_QUANG2`** (*5.7.1 - Báo cáo nhập xuất tồn hao hụt (giá trị)*).
+Claude Code đọc công thức trong DB (`SYS_REPORT*`, `SYS_RESOURCE` — chỉ SELECT), Đại Ca chốt: **chép y iPOS** (Bồi thường để âm, Tồn thực tế theo công thức iPOS),
+**ô % cho phép mặc định 2%**, **Claude Code tự làm**, mã khác hoa/thường **sửa luôn**. Chi tiết công thức + số đo: `THAO_LUAN.md` mục *08/12/2026 — Việc 61*.
+- BC016 thêm 5 nhóm cột (SL + GT) sau Cuối kỳ: **Tồn phần mềm · Tồn thực tế · Chênh lệch hao hụt · Hao hụt cho phép (x% định lượng) · Bồi thường**; ô
+  **"Hao hụt cho phép (%)"** trong Bộ lọc nâng cao. Câu SQL không đổi (cộng thêm ở Python + trình duyệt).
+- Hai sửa phát sinh khi so iPOS: luật ẩn dòng xét cả cột hao hụt (T10 +9 dòng) · mã hàng / kho khác hoa/thường quy về mã danh mục (T10 4 cặp gộp lại — lỗi có từ trước).
+- **Kiểm:** M1 · M2 DB thật T09 + T10 (bản cũ vs mới trùng khít sau khi gộp cặp hoa/thường) · **M4 file iPOS 5.7.1 T10 mọi kho: 7.568 dòng, 211.904 ô, lệch 0** ·
+  giao diện 1536px (tổng trên màn = JSON, đổi % tính lại đúng).
+- ⚠️ Số T10 đang có người sửa (hao hụt ròng 659 tr → 1.083 tỷ trong ~1 giờ) — số trong mục này là lúc 15:25 08/12.
+- ⏳ Chưa: M3 (EXE CI chạy thật) · xoá mật khẩu SQL trong `config.json` (xoá ngay sau khi phát hành).
+- ⏭️ Nhân viên đã có quyền BC016 thì tự thấy cột mới (không mã quyền mới).
+
+---
+
 ## 03/12/2026 — Việc 60: BC019 · Báo cáo bán hàng (Doanh thu nguyên) — đơn vị × nguồn đơn · ✅ M1 + giao diện + M2/M4 DB thật · 🚀 phát hành v2.1.16
 
 > 🚀 **Phát hành `v2.1.16`** — Đại Ca xem bản thử 5051 (2 đợt) rồi chốt *"ok rồi, phát hành đi"* (03/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.15 → 2.1.16.

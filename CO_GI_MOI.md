@@ -16,6 +16,11 @@
 >   một lần), hiện tối đa 8 dòng, dư thì ghi "… và N thay đổi khác".
 > - Dòng không bắt đầu bằng `- ` (như khối ghi chú này) app bỏ qua.
 
+## v2.1.17
+- Nhập xuất tồn nhà hàng (BC016): thêm cột Tồn phần mềm, Tồn thực tế, Chênh lệch hao hụt, Hao hụt cho phép, Bồi thường — tính như báo cáo 5.7.1 của iPOS
+- Nhập xuất tồn nhà hàng: ô "Hao hụt cho phép (%)" trong Bộ lọc nâng cao, mặc định 2%
+- Nhập xuất tồn nhà hàng: mã hàng gõ khác chữ hoa / chữ thường không còn bị tách thành 2 dòng
+
 ## v2.1.16
 - Báo cáo bán hàng (Doanh thu nguyên) — BC019 mới: tiền hàng từng đơn vị chia theo từng nguồn đơn (GrabFood, ShopeeFood…), mỗi nguồn một cột
 - Báo cáo bán hàng (Doanh thu nguyên): chọn thêm cột Doanh thu, Chiết khấu, Tổng tiền… bằng nút Cấu hình cột; nút Gồm / Bỏ kho tổng

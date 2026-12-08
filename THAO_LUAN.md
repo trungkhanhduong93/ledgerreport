@@ -16,6 +16,50 @@
 
 ---
 
+## 08/12/2026 — Việc 61: BC016 thêm cột hao hụt (chép y iPOS 5.7.1 `RPT_QUANG2`) — Claude Code tự làm · ✅ M1 + giao diện + M2/M4 DB thật
+
+> 🚀 Đại Ca chốt phát hành *"ok chơi lun đi"* (08/12/2026) ⇒ **`v2.1.17`**. Kết quả Actions + EXE ghi ở `NHAT_KY_CONG_VIEC.md` mục 08/12.
+
+**Đại Ca 08/12/2026:** *"trong tool có báo cáo nhập xuất tồn nhà hàng và t muốn có thêm các cột tính toán hao hụt"* → đưa mã báo cáo iPOS **`RPT_QUANG2`**,
+bảo kiểm các trường + công thức trong đó. Chốt (trả lời câu hỏi của Claude Code): công thức **theo report formula của iPOS** (Bồi thường để âm,
+Tồn thực tế chép y iPOS) · mức cho phép = **ô nhập %, mặc định 2%** · **Claude Code tự làm** · mã hàng khác hoa/thường **sửa luôn**.
+
+**Đọc báo cáo iPOS (chỉ SELECT):** `RPT_QUANG2` = *"5.7.1 - Báo cáo nhập xuất tồn hao hụt (giá trị)"* — không phải thủ tục SQL mà 4 bảng khai báo:
+`SYS_REPORT` (khung, gom kho → mặt hàng) · `SYS_REPORTFIELD` (cột + `FORMULA`) · `SYS_REPORT_FORMULA` → `SYS_REPORT_FORMULA_DETAIL` (`FR_KEY` 8584: nguồn số
+từng cột = `SQLSTRING` trên `WAREHOUSE_VIEW` + danh sách `TRAN_ID`) · `SYS_RESOURCE` (tên cột). Công thức:
+
+| Cột 5.7.1 | Công thức iPOS |
+|---|---|
+| Chênh lệch hao hụt (C13 / C24) | xuất `XDC` + `XKHOKK` + `ADJUST` (ròng — dòng âm = kiểm thừa) |
+| Tồn thực tế (EXTRA_1 / C27) | đầu kỳ + nhập (`NM NMND NMTU NKHO` · `NDCNB MNB` · `NSP`) − xuất (`XCK XDCNB BNB` · `XKHOSXBTP` · `XKHO XKHO2 XKHODLK` · chênh lệch · `XHUY XKHOCCDC XKHOHN XKHOSD XKHOTLNCC XHUYHH XHUYHHSD` · `XSC`) |
+| Tồn phần mềm (EXTRA_2 / C10) | Tồn thực tế + Chênh lệch |
+| Cho phép (EXTRA_3 / C28) | `C11*(2/100)` — 2% × xuất định lượng `XKHO XKHO2 XKHODLK` (2% ghi cứng) |
+| Bồi thường (EXTRA_4 / C29) | `C13 - EXTRA_3` — không `IIF`/`MAX`, `POSITIVE_RESULT = 0` ⇒ **để âm** |
+
+⚠️ Tồn thực tế của iPOS **không tính** `NDC`, `NSC` (nhập) và `BH/BHK/BHVAT/BHAPP/BHTONG` (cột C5 ẩn) ⇒ khác cột Cuối kỳ BC016 khi kỳ có các mã đó
+(T10/2026: 15 dòng, GT chênh 22.473.785). Đại Ca chốt chép y iPOS. Cột "% hao hụt so tổng xuất" (C12) ẩn + không công thức ⇒ không làm.
+
+**Thiết kế:** câu SQL BC016 **không đổi**. Máy chủ cộng thêm 3 cặp số / dòng từ số theo `TRAN_ID` sẵn có (`ttt_*` Tồn thực tế, `hh_*` Chênh lệch,
+`dl_*` Xuất định lượng — bộ mã `NXT_HH_*` chép từ `SQLSTRING`); trình duyệt tính Tồn phần mềm / Cho phép / Bồi thường (đổi % không gọi máy chủ).
+5 nhóm cột mới sau Cuối kỳ (khoá 2 ký tự `pm tt hh cp bt` trong `nhomBC016`), bật / tắt bằng Cấu hình cột. Ô `hhcp` "Hao hụt cho phép (%)" trong
+Bộ lọc nâng cao (`bc_hh_ty_le`, không gửi máy chủ, trống / sai = 2).
+Hai sửa phát sinh khi so iPOS: (1) **luật ẩn dòng câm xét cả cột hao hụt** — dòng xuất định lượng bị kiểm kê thừa bù đúng bằng nó (vd `BTP-AIYU` CH.101TQD:
+−3.135 / +3.135) có 8 cột gốc = 0 nhưng có hao hụt / bồi thường, iPOS vẫn hiện (T10: +9 dòng); (2) **mã khác hoa/thường quy về mã danh mục**
+(`SR-CAFe` → `SR-CAFE`, `zipper6` → `ZIPPER6`; cả mã kho / nhóm) — trước bị tách 2 dòng, Bồi thường từng dòng sai dấu (CH.1349CMT8 SR-CAFE: iPOS +751.725,
+BC016 −542.040). Lỗi (2) có từ trước, Đại Ca chốt sửa luôn.
+
+**Kiểm (Claude Code):**
+- M1: `ast` OK, không trùng hàm · Babel parse OK · `dich_giao_dien.js` OK.
+- M2 DB thật (`test_client`, bản HEAD vs bản mới): T10 + T09, gom theo kho + nhóm hàng — bỏ 6 trường mới, bỏ dòng mới hiện, gộp cặp hoa/thường của bản cũ ⇒
+  **trùng khít mọi trường cũ, tổng nhóm, tổng cuối**. Cột mới khớp câu SQL độc lập viết theo `RPT_QUANG2` (trừ đúng các cặp hoa/thường lúc chưa sửa).
+- **M4 so file iPOS 5.7.1 T10/2026 Đại Ca xuất 15:25** (`Desktop\CHU LONG\5.7.1.xlsx`, mọi kho): **7.568 / 7.568 dòng, 211.904 ô, lệch 0**; tổng 14 cột GT chênh 0
+  (Tồn PM 8.488.463.015 · Tồn TT 7.405.647.736 · Chênh lệch 1.082.815.279 · Cho phép 267.097.861 · Bồi thường 815.717.418).
+- Giao diện (server thử 5052 + Chrome ngầm 1536×730): tổng cuối trên màn = JSON; gõ 3% ⇒ tiêu đề "(3% định lượng)", Cho phép GT 400.646.791 = 3% × 13.354.893.028.
+- ⚠️ Số T10 **đổi trong lúc làm** (có người sửa phiếu kiểm kê): 13:xx hao hụt ròng 659 tr → 14:xx 1.083 tỷ. So iPOS phải chạy sát giờ xuất file.
+- Tốc độ: T10 gom theo kho ~29s (bản cũ đo cùng lúc 39s) — không thêm truy vấn.
+
+---
+
 ## 03/12/2026 — Việc 60: BC019 · Báo cáo bán hàng (Doanh thu nguyên) — đơn vị × nguồn đơn — ĐẶC TẢ · Claude Code tự làm
 
 **Đại Ca 03/12/2026:** *"T muốn tạo 1 báo cáo mới, dữ liệu lấy theo báo cáo BC015, nhưng các cột sẽ ẩn đi, chỉ thể hiện cột tiền hàng và cột đó sẽ

@@ -184,6 +184,27 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 
 ---
 
+## 08/12/2026 (chiều) — Việc 62: BC020 · 5.7.1 Nhập xuất tồn hao hụt (báo cáo riêng y iPOS) + ô chọn báo cáo lên hàng tab · ✅ M1 + giao diện + M2 DB thật · 🚀 phát hành v2.1.18
+
+> 🚀 **Phát hành `v2.1.18`** — Đại Ca xem bản thử (*"ổn thì ổn rồi á"*), bảo đối chiếu lại rồi chốt *"phát hành luôn đi"* (08/12/2026) — không chờ xuất lại
+> file iPOS. `version.txt` / `version_info.txt` tăng tay 2.1.17 → 2.1.18. Bản này **không** kèm sửa độ rộng cột Đầu kỳ BC016 (Đại Ca chưa chốt).
+> ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+
+Đại Ca 08/12/2026: *"tạo cho t 1 cái báo cáo mới y chang mã RPT_QUANG2"* + *"thêm đủ bộ lọc của ipos và cho phép nhóm thêm ITEM_CLASS1_ID"* (ô %, mặc định 2%,
+Claude Code tự làm) · *"chô tiện ích chọn ở báo cáo để đổi báo cáo, đem nó lên trên"*. Chi tiết thiết kế + số đo: `THAO_LUAN.md` mục *08/12/2026 (chiều) — Việc 62*.
+- **BC020** (`/api/nxt_hao_hut`): kho → mặt hàng, đúng 14 nhóm cột 5.7.1 (Đầu kỳ · Nhập mua / điều chuyển / BTP · Xuất điều chuyển / SX BTP / định lượng / khác / sơ chế ·
+  Tồn phần mềm / thực tế · Chênh lệch hao hụt · Cho phép (x%) · Bồi thường), tiêu đề 3 tầng, nút **Gom theo Kho | Kho → Loại hàng**, đủ bộ lọc iPOS (Kho · Nhóm hàng ·
+  Hàng hoá · Nhóm công việc · Công việc · **Loại hàng** mới) + Loại trừ + % cho phép. Số = BC016 gom theo kho (cùng hàm `_nxt_tinh`, tách từ `get_nxt`).
+- **Ô chọn báo cáo lên hàng tab trên cùng** (thay tab "BCxxx · tên") ⇒ hàng điều kiện của mọi báo cáo rộng thêm một ô.
+- **Kiểm:** M1 · M2 DB thật T09 (BC016 bản cũ = bản mới trùng khít JSON; BC020 168.456 ô lệch 0; quyền nhân viên 200 / 403) · giao diện 1536 + 1366px + xuất Excel.
+  M4 T10: tập dòng trùng file iPOS, số lệch vì T10 **đã chạy lại giá vốn** sau giờ xuất file (bài so cũ qua BC016 cũng lệch y vậy) — Đại Ca xác nhận không sao.
+  Đối chiếu lại ~18:xx (qua server 5052): 7.568 / 7.568 dòng trùng, lệch còn 417 / 211.904 ô (17:30 là 1.022) — số T10 vẫn đang đổi (kiểm kê CH.00082 + giá vốn).
+- ⚠️ Loại hàng (`ITEM_CLASS1_ID`) gần như trống ở hàng kho (~23 / ~476 mã) ⇒ gom theo Loại hàng hầu hết vào "Chưa có loại hàng".
+- Mật khẩu SQL trong `config.json` **đã xoá** sau khi kiểm (server thử 5052 vẫn chạy bằng cấu hình đã nạp). Chrome ngầm đã tắt.
+- ⏭️ Phát hành thì: nhân viên cần được **tick quyền BC020** ở tab Phân quyền mới thấy báo cáo.
+
+---
+
 ## 08/12/2026 — Việc 61: BC016 thêm cột hao hụt (chép y iPOS 5.7.1 `RPT_QUANG2`) · ✅ M1 + giao diện + M2/M4 DB thật · 🚀 phát hành v2.1.17
 
 > 🚀 **Phát hành `v2.1.17`** — Đại Ca chốt *"ok chơi lun đi"* (08/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.16 → 2.1.17.

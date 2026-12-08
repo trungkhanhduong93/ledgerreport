@@ -168,7 +168,7 @@ def _xoa_db_cfg():
 # ===================================================================
 PERM_TABS    = ['ledger', 'sale', 'voucher', 'purchase', 'warehouse', 'warehouse_balance',
                 'btp_reconcile', 'dcnb_reconcile', 'po_list']
-PERM_REPORTS = ['BC%03d' % i for i in range(1, 20)]          # BC001..BC019 (BC019 thêm 03/12/2026 — thiếu là nhân viên được tick vẫn mất quyền)
+PERM_REPORTS = ['BC%03d' % i for i in range(1, 21)]          # BC001..BC020 (BC020 thêm 08/12/2026 — thiếu là nhân viên được tick vẫn mất quyền)
 PERM_EXTRA   = ['perm_admin',                                # tab "Phân quyền" — CHỈ ADMIN
                 'diem_su_dung']                              # màn "Điểm sử dụng" (việc 51) — mặc định chỉ ADMIN
 PERM_ALL_ITEMS = PERM_TABS + PERM_REPORTS + PERM_EXTRA
@@ -254,6 +254,7 @@ PERM_ROUTE_STATIC = {
     '/api/sale_detail': 'BC017', '/api/sale_detail/export': 'BC017',
     '/api/dt_thuan_chi_nhanh': 'BC018',          # BC018 Doanh thu thuần theo chi nhánh (05/11/2026)
     '/api/dt_nguyen_nguon_don': 'BC019',         # BC019 Báo cáo bán hàng (Doanh thu nguyên) — đơn vị × nguồn đơn (03/12/2026)
+    '/api/nxt_hao_hut': 'BC020',                 # BC020 5.7.1 Nhập xuất tồn hao hụt (giá trị) — y iPOS RPT_QUANG2 (08/12/2026)
     # Tab Phân quyền — CHỈ ADMIN (ADMIN bypass guard; nhóm khác thiếu 'perm_admin' → 403).
     '/api/perm/config': 'perm_admin', '/api/perm/user': 'perm_admin',
     '/api/perm/user/delete': 'perm_admin',
@@ -1781,7 +1782,8 @@ def get_metadata():
 
         # Danh mục NHÓM cho ô lọc BC017 (02/10/2026): nhóm hàng / nhóm đối tượng / nhóm công việc — đúng 3 cột nhóm có
         # sẵn trên SALE_VIEW. Câu riêng, hỏng thì thôi (danh sách rỗng) — đừng kéo chết cả màn hình vì 3 ô lọc.
-        lop_nhom = {'item_class': [], 'pr_detail_class': [], 'job_class': []}
+        # BC020 (08/12/2026): thêm Loại hàng = DM_ITEM_CLASS1 (ô lọc + kiểu xem "Kho → Loại hàng"; cột đã kiểm trên DB thật).
+        lop_nhom = {'item_class': [], 'pr_detail_class': [], 'job_class': [], 'item_class1': []}
         try:
             cursor.execute("""
                 SELECT 'item_class', CAST(ITEM_CLASS_ID AS NVARCHAR(100)), ITEM_CLASS_NAME FROM dbo.DM_ITEM_CLASS WITH (NOLOCK) WHERE ACTIVE=1
@@ -1789,6 +1791,8 @@ def get_metadata():
                 SELECT 'pr_detail_class', CAST(PR_DETAIL_CLASS_ID AS NVARCHAR(100)), PR_DETAIL_CLASS_NAME FROM dbo.DM_PR_DETAIL_CLASS WITH (NOLOCK) WHERE ACTIVE=1
                 UNION ALL
                 SELECT 'job_class', CAST(JOB_CLASS_ID AS NVARCHAR(100)), JOB_CLASS_NAME FROM dbo.DM_JOB_CLASS WITH (NOLOCK) WHERE ACTIVE=1
+                UNION ALL
+                SELECT 'item_class1', CAST(ITEM_CLASS1_ID AS NVARCHAR(100)), ITEM_CLASS1_NAME FROM dbo.DM_ITEM_CLASS1 WITH (NOLOCK) WHERE ACTIVE=1
             """)
             for kind, id_val, name_val in cursor.fetchall():
                 lop_nhom[kind].append({"id": (id_val or '').strip(), "name": name_val or ''})
@@ -1866,7 +1870,7 @@ def get_metadata():
             "products": products, "expenses": expenses, "warehouses": warehouses,
             "units": units, "banks": banks,
             "item_classes": lop_nhom['item_class'], "pr_detail_classes": lop_nhom['pr_detail_class'],
-            "job_classes": lop_nhom['job_class'],
+            "job_classes": lop_nhom['job_class'], "item_classes1": lop_nhom['item_class1'],
             "khu_vuc": khu_vuc, "nguon_don": nguon_don,
         }
         _meta_cache[db_name] = result
@@ -9929,7 +9933,13 @@ def _nxt_open_cutoff(from_dt):
 @app.route("/api/nxt")
 @with_db_lock
 def get_nxt():
-    """BC016 — Nhập xuất tồn nhà hàng.
+    """BC016 — Nhập xuất tồn nhà hàng. Phần tính ở _nxt_tinh (tách 08/12/2026 để BC020 dùng lại — trả y hệt bản cũ)."""
+    kq, ma = _nxt_tinh(request.args)
+    return jsonify(kq), ma
+
+
+def _nxt_tinh(args):
+    """BC016 — Nhập xuất tồn nhà hàng. Trả (dict, mã HTTP); BC020 gọi với group_by=warehouse, page_size=0.
 
     Đầu kỳ / cuối kỳ là số tổng; nhập và xuất trong kỳ tách thành CỘT ĐỘNG theo từng
     TRAN_ID, mỗi cột 2 ô (số lượng + giá trị). Cột nào cả kỳ không có số thì không trả về.
@@ -9938,28 +9948,28 @@ def get_nxt():
       'warehouse' -> kho           (dòng = mặt hàng trong từng kho, giống form gốc)
     """
     try:
-        f_date = request.args.get("from_date")
-        t_date = request.args.get("to_date")
+        f_date = args.get("from_date")
+        t_date = args.get("to_date")
         if not f_date or not t_date:
-            return jsonify({"status": "error", "message": "Thiếu từ ngày / đến ngày"}), 400
+            return ({"status": "error", "message": "Thiếu từ ngày / đến ngày"}), 400
 
-        group_by = request.args.get("group_by", "class")
+        group_by = args.get("group_by", "class")
         if group_by not in ("class", "warehouse"):
             group_by = "class"
-        page = int(request.args.get("page", 1))
-        page_size = int(request.args.get("page_size", 0))   # đếm theo DÒNG CHI TIẾT, 0 = lấy hết
+        page = int(args.get("page", 1))
+        page_size = int(args.get("page_size", 0))   # đếm theo DÒNG CHI TIẾT, 0 = lấy hết
         export_all = page_size <= 0
 
         try:
             from_dt = datetime.strptime(f_date, "%d/%m/%Y").date()
             to_dt = datetime.strptime(t_date, "%d/%m/%Y").date()
         except ValueError:
-            return jsonify({"status": "error",
+            return ({"status": "error",
                             "message": "Ngày phải theo định dạng dd/mm/yyyy"}), 400
         # Kỳ ngược thì CHẶN, đừng trả số: mọi phát sinh sẽ rơi hết vào nhánh '_OPEN'
         # ⇒ báo cáo ra một bảng chỉ có tồn đầu, trông vẫn "chạy được" mà vô nghĩa.
         if to_dt < from_dt:
-            return jsonify({"status": "error",
+            return ({"status": "error",
                             "message": "Đến ngày phải lớn hơn hoặc bằng Từ ngày"}), 400
         y_start = _nxt_open_cutoff(from_dt).strftime("%Y%m%d")
         f_dt = from_dt.strftime("%Y%m%d")
@@ -9973,7 +9983,7 @@ def get_nxt():
         where = ["W.TRAN_DATE >= ?", "W.TRAN_DATE < ?"]
         wparams = [y_start, t_next]
 
-        org_ids = [v for v in request.args.get("org_ids", "").split(",") if v]
+        org_ids = [v for v in args.get("org_ids", "").split(",") if v]
         _oc, _op = _org_filter_sql(org_ids, "W.ORGANIZATION_ID")
         if _oc:
             where.append(_oc)
@@ -9982,15 +9992,25 @@ def get_nxt():
         for field, arg in [("W.WAREHOUSE_ID", "wh_ids"),
                            ("W.ITEM_ID", "item_ids"),
                            ("W.ITEM_CLASS_ID", "class_ids")]:
-            vals = [v for v in request.args.get(arg, "").split(",") if v]
+            vals = [v for v in args.get(arg, "").split(",") if v]
             if vals:
                 where.append(f"{field} IN ({','.join(['?'] * len(vals))})")
                 wparams.extend(vals)
         # Ô "Loại trừ kho" (06/11/2026): NOT IN, đứng sau các IN ⇒ dấu ? vẫn đúng thứ tự wparams (Bẫy 5)
-        bo_kho = [v for v in request.args.get("wh_ids_bo", "").split(",") if v]
+        bo_kho = [v for v in args.get("wh_ids_bo", "").split(",") if v]
         if bo_kho:
             where.append(f"W.WAREHOUSE_ID NOT IN ({','.join(['?'] * len(bo_kho))})")
             wparams.extend(bo_kho)
+        # BC020 (08/12/2026): 3 ô còn lại trong hộp lọc iPOS 5.7.1 (FILTER_LIST RPT_QUANG2: … DM_JOB_CLASS, DM_JOB, DM_ITEM_CLASS1).
+        # Đứng SAU NOT IN kho ⇒ BC016 không gửi ⇒ câu SQL y hệt bản cũ. Cột của WAREHOUSE_VIEW (kiểm DB thật 08/12/2026: ITEM_CLASS1_ID
+        # lấy từ DM_ITEM, lệch 0; JOB_ID / JOB_CLASS_ID = công việc + nhóm công việc gắn với kho).
+        for field, arg in [("W.ITEM_CLASS1_ID", "item_class1_ids"),
+                           ("W.JOB_CLASS_ID", "job_class_ids"),
+                           ("W.JOB_ID", "job_ids")]:
+            vals = [v for v in args.get(arg, "").split(",") if v]
+            if vals:
+                where.append(f"{field} IN ({','.join(['?'] * len(vals))})")
+                wparams.extend(vals)
 
         gkey_sql = "W.WAREHOUSE_ID" if group_by == "warehouse" else "W.ITEM_CLASS_ID"
 
@@ -10178,7 +10198,7 @@ def get_nxt():
                 seen += n
             out_groups = paged
 
-        return jsonify({
+        return {
             "status": "ok",
             "group_by": group_by,
             "columns": {"in": cols_in, "out": cols_out},
@@ -10186,12 +10206,136 @@ def get_nxt():
             "grand": grand,
             "pagination": {"total_rows": total_rows, "total_groups": total_groups,
                            "total_pages": total_pages, "page": page, "page_size": page_size},
-        })
+        }, 200
     except Exception as e:
         msg = str(e)
         if "đăng nhập" not in msg:
             invalidate_pool()
         logger.error(f"Error in BC016 get_nxt: {msg}")
+        return ({"status": "error", "message": msg}), 401 if "đăng nhập" in msg else 500
+
+
+# BC020 — "5.7.1 - Báo cáo nhập xuất tồn hao hụt (giá trị)", chép y báo cáo iPOS RPT_QUANG2 (việc 62, Đại Ca chốt 08/12/2026).
+# Cột = bộ mã SYS_REPORT_FORMULA_DETAIL của RPT_QUANG2 — cùng bộ đã đối chiếu M4 ở việc 61 (file iPOS T10/2026, 211.904 ô lệch 0).
+# Hợp các mã nhập = NXT_HH_NHAP, hợp các mã xuất (kể cả "hh") = NXT_HH_XUAT ⇒ Tồn thực tế = đúng ttt của BC016.
+BC020_COT = (   # (khoá, chiều, bộ mã) — thứ tự = thứ tự cột 5.7.1
+    ("nm", "in", ("NM", "NMND", "NMTU", "NKHO")),                 # Nhập mua
+    ("ndc", "in", ("NDCNB", "MNB")),                              # Nhập điều chuyển
+    ("nbtp", "in", ("NSP",)),                                     # Nhập BTP
+    ("xdc", "out", ("XCK", "XDCNB", "BNB")),                      # Xuất điều chuyển
+    ("xbtp", "out", ("XKHOSXBTP",)),                              # Sản xuất BTP
+    ("xdl", "out", NXT_HH_DINH_LUONG),                            # Xuất định lượng (nền của hao hụt cho phép)
+    ("xk", "out", ("XHUY", "XKHOCCDC", "XKHOHN", "XKHOSD", "XKHOTLNCC", "XHUYHH", "XHUYHHSD")),   # Xuất khác (Hủy, hàng ngày)
+    ("xsc", "out", ("XSC",)),                                     # Xuất sơ chế (Sai)
+    ("hh", "out", NXT_HH_CHENH),                                  # Chênh lệch hao hụt (ròng)
+)
+
+
+def _bc020_so(o):
+    """Một dòng / tổng nhóm của _nxt_tinh ⇒ các ô số 5.7.1 (trừ Cho phép + Bồi thường: trình duyệt nhân theo ô %)."""
+    d = {"dau_sl": o["open_qty"], "dau_gt": o["open_amt"]}
+    for k, chieu, ma in BC020_COT:
+        q = a = 0.0
+        for m in ma:
+            c = o[chieu].get(m)
+            if c:
+                q += c[0]
+                a += c[1]
+        d[k + "_sl"], d[k + "_gt"] = q, a
+    d["tt_sl"], d["tt_gt"] = o["ttt_qty"], o["ttt_amt"]
+    d["pm_sl"], d["pm_gt"] = o["ttt_qty"] + d["hh_sl"], o["ttt_amt"] + d["hh_gt"]
+    return d
+
+
+@app.route("/api/nxt_hao_hut")
+@with_db_lock
+def get_nxt_hao_hut():
+    """BC020 — dòng = kho → mặt hàng (GROUP_FIELD1 WAREHOUSE_ID, GROUP_FIELD5 ITEM_ID của RPT_QUANG2); nhom=kho_loai chèn tầng
+    Loại hàng (DM_ITEM.ITEM_CLASS1_ID — Đại Ca thêm). Số lấy từ _nxt_tinh (y BC016 gom theo kho), câu SQL dùng chung.
+    Trả `dong` đã dàn phẳng cho trang đang xem: {loai: kho|nhom|hang, …}; dòng kho / nhóm mang tổng ĐẦY ĐỦ, `tiep` = nhóm bắt đầu ở trang trước."""
+    try:
+        a = request.args.to_dict()
+        a.update(group_by="warehouse", page="1", page_size="0")
+        kq, ma = _nxt_tinh(a)
+        if kq.get("status") != "ok":
+            return jsonify(kq), ma
+        nhom_loai = request.args.get("nhom") == "kho_loai"
+        page = int(request.args.get("page", 1))
+        page_size = int(request.args.get("page_size", 0))   # đếm theo DÒNG HÀNG, 0 = lấy hết (xuất Excel)
+
+        loai_cua, ten_loai = {}, {}
+        if nhom_loai:
+            cur = get_connection().cursor()
+            cur.execute("SELECT ITEM_ID, ITEM_CLASS1_ID FROM dbo.DM_ITEM WITH (NOLOCK)")
+            loai_cua = {(r[0] or '').strip().upper(): (r[1] or '').strip() for r in cur.fetchall()}
+            cur.execute("SELECT ITEM_CLASS1_ID, ITEM_CLASS1_NAME FROM dbo.DM_ITEM_CLASS1 WITH (NOLOCK)")
+            ten_loai = {(r[0] or '').strip(): (r[1] or '').strip() for r in cur.fetchall()}
+
+        def cong(ds):
+            t = {}
+            for d in ds:
+                for k, v in d.items():
+                    if k.endswith("_sl") or k.endswith("_gt"):
+                        t[k] = t.get(k, 0.0) + v
+            return t
+
+        nhoms = []
+        for g in kq["groups"]:
+            rows = []
+            for r in g["rows"]:
+                d = _bc020_so(r)
+                # Ẩn dòng mà mọi ô 5.7.1 = 0 (vd hàng chỉ có xuất bán BH — 5.7.1 không có cột bán)
+                if all(round(v, 4) == 0 for v in d.values()):
+                    continue
+                d.update(ma=r["item_id"], ten=r["item_name"], dvt=r["unit"])
+                rows.append(d)
+            if not rows:
+                continue
+            if nhom_loai:
+                theo = {}
+                for d in rows:
+                    theo.setdefault(loai_cua.get(d["ma"].upper(), ''), []).append(d)
+                # Hàng chưa gán Loại hàng đứng CUỐI kho
+                sub = [{"key": k, "name": (ten_loai.get(k) or k) if k else "Chưa có loại hàng", "t": cong(v), "rows": v}
+                       for k, v in sorted(theo.items(), key=lambda x: (x[0] == '', x[0]))]
+            else:
+                sub = [{"key": None, "rows": rows}]
+            nhoms.append({"key": g["key"], "name": g["name"], "t": _bc020_so(g["totals"]), "sub": sub})
+
+        tong_dong = sum(len(s["rows"]) for g in nhoms for s in g["sub"])
+        if page_size <= 0:
+            total_pages, page, lo, hi = 1, 1, 0, tong_dong
+        else:
+            total_pages = max(1, (tong_dong + page_size - 1) // page_size)
+            page = max(1, min(page, total_pages))
+            lo, hi = (page - 1) * page_size, page * page_size
+        dong, seen = [], 0
+        for g in nhoms:
+            n_g = sum(len(s["rows"]) for s in g["sub"])
+            if seen + n_g <= lo or seen >= hi:
+                seen += n_g
+                continue
+            dong.append({"loai": "kho", "ma": g["key"], "ten": g["name"], "tiep": seen < lo, **g["t"]})
+            for s in g["sub"]:
+                n = len(s["rows"])
+                if seen + n > lo and seen < hi:
+                    if s["key"] is not None:
+                        dong.append({"loai": "nhom", "ma": s["key"], "ten": s["name"], "tiep": seen < lo, **s["t"]})
+                    for d in s["rows"][max(0, lo - seen): hi - seen]:
+                        dong.append({"loai": "hang", "kho": g["key"], **d})
+                seen += n
+
+        return jsonify({
+            "status": "ok", "nhom": "kho_loai" if nhom_loai else "kho",
+            "dong": dong, "grand": _bc020_so(kq["grand"]),
+            "pagination": {"total_rows": tong_dong, "total_groups": len(nhoms),
+                           "total_pages": total_pages, "page": page, "page_size": page_size},
+        })
+    except Exception as e:
+        msg = str(e)
+        if "đăng nhập" not in msg:
+            invalidate_pool()
+        logger.error(f"Error in BC020 get_nxt_hao_hut: {msg}")
         return jsonify({"status": "error", "message": msg}), 401 if "đăng nhập" in msg else 500
 
 

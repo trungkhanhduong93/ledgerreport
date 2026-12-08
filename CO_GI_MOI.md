@@ -16,6 +16,11 @@
 >   một lần), hiện tối đa 8 dòng, dư thì ghi "… và N thay đổi khác".
 > - Dòng không bắt đầu bằng `- ` (như khối ghi chú này) app bỏ qua.
 
+## v2.1.18
+- Nhập xuất tồn hao hụt (giá trị) — BC020 mới: báo cáo theo đúng mẫu 5.7.1 của iPOS — nhập, xuất, tồn phần mềm, tồn thực tế và bồi thường hao hụt từng mặt hàng theo kho
+- Nhập xuất tồn hao hụt: lọc theo Kho, Nhóm hàng, Hàng hoá, Nhóm công việc, Công việc, Loại hàng; gom theo Kho hoặc Kho → Loại hàng; ô "Hao hụt cho phép (%)" mặc định 2%
+- Báo cáo tài chính: ô chọn báo cáo dời lên hàng tab trên cùng, hàng điều kiện rộng chỗ hơn
+
 ## v2.1.17
 - Nhập xuất tồn nhà hàng (BC016): thêm cột Tồn phần mềm, Tồn thực tế, Chênh lệch hao hụt, Hao hụt cho phép, Bồi thường — tính như báo cáo 5.7.1 của iPOS
 - Nhập xuất tồn nhà hàng: ô "Hao hụt cho phép (%)" trong Bộ lọc nâng cao, mặc định 2%

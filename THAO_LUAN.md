@@ -16,6 +16,59 @@
 
 ---
 
+## 08/12/2026 (chiều) — Việc 62: BC020 = báo cáo riêng y iPOS 5.7.1 (`RPT_QUANG2`) + ô chọn báo cáo lên hàng tab — Claude Code tự làm · ✅ M1 + giao diện + M2 DB thật
+
+> 🚀 Đại Ca xem bản thử *"ổn thì ổn rồi á"*, chốt *"phát hành luôn đi"* (08/12/2026) ⇒ **`v2.1.18`**. Kết quả Actions + EXE ghi ở `NHAT_KY_CONG_VIEC.md` mục 08/12 chiều.
+> Đối chiếu lại lần 2 (~18:xx, qua server thử 5052, file iPOS 15:25): 7.568 / 7.568 dòng trùng, lệch 417 / 211.904 ô — ít hơn lần 17:30 (1.022) ⇒ số T10 vẫn
+> đang đổi (CH.00082 sửa kiểm kê: ZIPPER8 Tồn TT −26,4 → 1.894; GT lệch vài trăm đồng do chạy lại giá vốn). Không ô nào lệch kiểu công thức.
+
+**Đại Ca 08/12/2026:** *"tạo cho t 1 cái báo cáo mới y chang mã RPT_QUANG2 được không"*. Chốt (trả lời câu hỏi của Claude Code): **Claude Code tự làm** ·
+bộ lọc *"thêm đủ bộ lọc của ipos và cho phép nhóm thêm ITEM_CLASS1_ID"* · mức cho phép = **ô nhập %, mặc định 2%**.
+Giữa chừng: *"chô tiện ích chọn ở báo cáo để đổi báo cáo, đem nó lên trên cho trống chổ ở dưới luôn đi m"*.
+
+**Đọc DB (chỉ SELECT):** `SYS_REPORT.FILTER_LIST` của RPT_QUANG2 = `DM_WAREHOUSE, DM_ITEM_CLASS, DM_ITEM, DM_JOB_CLASS, DM_JOB, DM_ITEM_CLASS1` · gom
+`GROUP_FIELD1 = WAREHOUSE_ID` → `GROUP_FIELD5 = ITEM_ID` · giấy A3. `WAREHOUSE_VIEW` có sẵn `ITEM_CLASS_ID`, `ITEM_CLASS1_ID` (= `DM_ITEM`, T10 lệch 0),
+`JOB_ID`, `JOB_CLASS_ID` (công việc + nhóm công việc gắn với kho: `CH00007` / `CL-HCM`…). `DM_ITEM_CLASS1` 59 mục (`ITEM_CLASS1_ID`, `ITEM_CLASS1_NAME`).
+⚠️ **Loại hàng gần như trống ở hàng kho:** 2026 T1–T10 chỉ **~23 mã** (DCBH 7 · MC 6 · BANH 5 · LY 2 · CAM · DA · AOM) có loại hàng, **453 mã trống** —
+bộ mã này của Chú Long dùng cho món bán (BC001 KQKD), không phải nguyên liệu. Gom "Kho → Loại hàng" vì vậy ra gần hết nhóm *"Chưa có loại hàng"* —
+muốn có ý nghĩa phải gán Loại hàng cho mặt hàng trong iPOS.
+
+**Thiết kế (máy chủ):**
+- Tách phần tính của `get_nxt` ra **`_nxt_tinh(args)`** trả `(dict, mã HTTP)`; `get_nxt` chỉ còn `jsonify`. Thay bằng script khớp nguyên khối + assert (Bẫy 26).
+- 3 bộ lọc mới `item_class1_ids` / `job_class_ids` / `job_ids` (cột `W.ITEM_CLASS1_ID`, `W.JOB_CLASS_ID`, `W.JOB_ID`) đứng **sau** `NOT IN` kho ⇒ BC016 không gửi
+  ⇒ câu SQL y hệt. Nhóm hàng dùng tham số `class_ids` có sẵn.
+- Route **`/api/nxt_hao_hut`** (BC020): gọi `_nxt_tinh` với `group_by=warehouse, page_size=0`, quy về 12 cặp số 5.7.1 bằng **`BC020_COT`** (cùng bộ mã việc 61:
+  hợp mã nhập = `NXT_HH_NHAP`, hợp mã xuất = `NXT_HH_XUAT` — kiểm ở M1) + `tt` = `ttt` BC016, `pm` = `tt + hh`. Cho phép / Bồi thường trình duyệt tính theo ô %.
+  Ẩn dòng mà mọi ô 5.7.1 = 0 (vd chỉ có xuất bán BH). `nhom=kho_loai` chèn tầng Loại hàng (`DM_ITEM.ITEM_CLASS1_ID`, trống ⇒ "Chưa có loại hàng", đứng cuối kho).
+  Trả `dong` **dàn phẳng cho trang đang xem** (`loai` = kho / nhom / hang; dòng kho, nhóm mang tổng đầy đủ, `tiep` = nhóm bắt đầu ở trang trước) — 1.000 dòng hàng / trang.
+- Quyền: `PERM_REPORTS` `range(1, 21)` + `PERM_ROUTE_STATIC['/api/nxt_hao_hut'] = 'BC020'`. `/api/metadata` thêm `item_classes1`.
+
+**Thiết kế (giao diện):**
+- `REPORT_TYPES` BC020 (tên *"Nhập xuất tồn hao hụt (giá trị)"*, tiêu đề giấy *"5.7.1 - BÁO CÁO NHẬP XUẤT TỒN HAO HỤT (GIÁ TRỊ)"*, có `cach_tinh`).
+- Ô lọc: dùng chung ô Kho · Nhóm hàng hoá · Hàng hoá · Nhóm công việc · Công việc (khoá cũ) + ô mới **Loại hàng** (`item_class1_ids`) + Loại trừ đơn vị / kho +
+  Hao hụt cho phép (%). Ngoài: Đơn vị · Kho · Hàng hoá; còn lại trong Bộ lọc nâng cao. Tham số đi qua **`thamSoBC020`** (xem + xuất dùng chung).
+- Nút **Gom theo: Kho | Kho → Loại hàng** (state `bc20Nhom` ở App). Bảng **tiêu đề 3 tầng** y file iPOS (Nhập / Xuất / Tồn cuối · tên cột · SL GT), 4 cột chữ
+  Mã hàng · Tên hàng · ĐVT · Mã kho; dòng kho y iPOS (cột Mã hàng = mã kho). CSS riêng `bc020-table`, độ rộng cột chữ gắn theo **lớp** (`c20-…`) — tiêu đề 3 tầng
+  thì `:nth-child` bắt nhầm ô SL/GT. Xuất Excel = `exportFullXls` (lấy hết rồi chụp bảng), A3 ngang, co vừa bề ngang.
+- ⚠️ Thấy khi làm (chưa sửa): CSS BC016 `th:nth-child(1..3):not([colspan])` cũng bắt các ô **SL / GT của hàng tiêu đề thứ 2** ⇒ cột Đầu kỳ SL rộng 92px, GT 250px.
+- **Ô chọn báo cáo** (`ChonBaoCao`) **lên hàng tab trên cùng, thay tab "BCxxx · tên"** — prop mới `sau` của `HangTab` (vẽ NGOÀI tablist vì tablist `overflow-x-auto`
+  cắt danh sách xổ). Đổi báo cáo đi qua `moBaoCao` của App (đang có số liệu ⇒ hộp hỏi như cũ). Hàng điều kiện bớt một ô ⇒ rộng chỗ.
+
+**Kiểm (Claude Code):**
+- M1: `ast` OK, không trùng hàm · bộ mã `BC020_COT` hợp lại = `NXT_HH_NHAP` / `NXT_HH_XUAT` · Babel parse OK.
+- M2 DB thật (`test_client`, bản HEAD vs bản mới, T09): **BC016 `/api/nxt` trùng khít JSON** ở 4 kiểu gọi (nhóm hàng trang 1 · kho trang 2 · lọc kho + loại trừ kho ·
+  lọc hàng + loại trừ đơn vị). BC020 dựng lại độc lập từ BC016 gom theo kho: **7.019 dòng, 168.456 ô, lệch 0**; tổng dòng kho = tổng cuối; Tồn TT = đầu + nhập − xuất;
+  ghép 8 trang = bản đủ; `kho_loai` cùng tập dòng; 3 bộ lọc mới chạy (Loại hàng BANH+DCBH 37 dòng / 22 kho · nhóm CV `CL-HN` 7 kho · CV `CH00007` 1 kho).
+  Quyền: nhân viên tick BC020 ⇒ 200, chỉ BC016 ⇒ 403; `/api/metadata` trả 59 loại hàng. Tốc độ: tháng ~25s (= BC016 gom theo kho).
+- M4 so file iPOS 5.7.1 T10 (xuất 15:25): tập dòng **trùng** (không dòng nào chỉ một bên có), nhưng **lệch GT nhỏ ở nhiều ô + SL kiểm kê ở CH.00082** — chạy lại đúng
+  bài so của việc 61 (qua BC016, sáng lệch 0) lúc ~17:30 cũng lệch 1.022 ô cùng kiểu ⇒ **số T10 đã đổi sau khi xuất file**. Đại Ca xác nhận: *"do có chạy lại giá vốn,
+  dò đúng cái mới nhất là được"*. Muốn M4 tuyệt đối thì xuất lại file 5.7.1 rồi so ngay.
+- Giao diện (server thử 5052 + Chrome ngầm): ô chọn báo cáo trên hàng tab ở 1536 + 1366px (danh sách xổ đủ, hàng điều kiện 1 dòng, không cuộn ngang) · BC020 T01:
+  5.802 dòng / 6 trang · Gom theo Loại hàng · Bộ lọc nâng cao đủ 7 ô ở 1366px · gõ 3% ⇒ tiêu đề "(3%)", Cho phép = 3% × Xuất định lượng, Bồi thường đúng ·
+  xuất Excel 5.802 dòng + dòng kho / loại hàng, tiêu đề 3 tầng · đổi BC020 → BC016 khi đang có số ⇒ hộp hỏi, Xác nhận ⇒ xoá bảng.
+
+---
+
 ## 08/12/2026 — Việc 61: BC016 thêm cột hao hụt (chép y iPOS 5.7.1 `RPT_QUANG2`) — Claude Code tự làm · ✅ M1 + giao diện + M2/M4 DB thật
 
 > 🚀 Đại Ca chốt phát hành *"ok chơi lun đi"* (08/12/2026) ⇒ **`v2.1.17`**. Kết quả Actions + EXE ghi ở `NHAT_KY_CONG_VIEC.md` mục 08/12.

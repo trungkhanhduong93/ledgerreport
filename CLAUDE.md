@@ -4,8 +4,8 @@
 > `GEMINI.md` và `AGENTS.md` chỉ là con trỏ về đây — đừng viết nội dung khác vào đó.
 > 🆕 **08/12/2026 — Việc 61: BC016 thêm cột hao hụt** chép y báo cáo iPOS **5.7.1 (`RPT_QUANG2`)** — Tồn phần mềm · Tồn thực tế · Chênh lệch hao hụt ·
 > Hao hụt cho phép (ô %, mặc định 2%) · Bồi thường + mã hàng khác hoa/thường gộp về mã danh mục — Claude Code tự làm; ✅ M1 + giao diện + M2 + **M4 khớp
-> file iPOS T10 211.904 ô, lệch 0** · 🚀 **phát hành `v2.1.17` 08/12/2026** (Đại Ca chốt *"ok chơi lun đi"*). Xem § 1.2 *BC016 — cột hao hụt* +
-> `THAO_LUAN.md` mục 08/12.
+> file iPOS T10 211.904 ô, lệch 0** · 🚀 **phát hành `v2.1.17` 08/12/2026** (Đại Ca chốt *"ok chơi lun đi"*) — ✅ **`Latest`, EXE máy Đại Ca = file CI**
+> (thay trực tiếp, chưa mở thử). Xem § 1.2 *BC016 — cột hao hụt* + `THAO_LUAN.md` mục 08/12.
 > 🆕 **03/12/2026 — Việc 60: BC019 · Báo cáo bán hàng (Doanh thu nguyên)** = đơn vị × nguồn đơn (số y BC015, mặc định chỉ Tiền hàng, Cấu hình cột thêm
 > 7 cột tiền) + nút **Gồm / Bỏ kho tổng** + dòng **"Cách tính:"** trên thẻ BC018 / BC019 — Claude Code tự làm (Đại Ca chọn); ✅ M1 + giao diện + **M2/M4 DB
 > thật đạt** + Đại Ca xem bản thử OK · 🚀 **phát hành `v2.1.16` 03/12/2026** — ✅ **`Latest`, EXE máy Đại Ca = file CI** (thay trực tiếp, chưa mở

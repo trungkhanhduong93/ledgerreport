@@ -188,6 +188,7 @@ kiểu 06C, thu gọn được) · **có trang chủ** theo mẫu iACC Portal.
 
 > 🚀 **Phát hành `v2.1.17`** — Đại Ca chốt *"ok chơi lun đi"* (08/12/2026). `version.txt` / `version_info.txt` tăng tay 2.1.16 → 2.1.17.
 > ⏳ Kết quả Actions + EXE: ghi ở dòng bổ sung bên dưới.
+> ✅ **Bổ sung 08/12/2026 ~15:52:** push `0f5a5b9..e475f5b` (1 commit). Actions run `48023119314` **`success`**, Release `v2.1.17` = **`Latest`**, tag → `e475f5b`. Digest EXE `31c519f1…` (13.855.111 B). EXE máy Đại Ca (`dist\`) = **file CI** (tải về, SHA256 khớp digest, FileVersion 2.1.17) — thay trực tiếp lúc app đang tắt, chưa mở thử. Mật khẩu SQL trong `config.json` **đã xoá**; server thử 5052 + Chrome ngầm đã tắt.
 
 Đại Ca 08/12/2026: *"t muốn có thêm các cột tính toán hao hụt"* cho BC016, đưa mã báo cáo iPOS **`RPT_QUANG2`** (*5.7.1 - Báo cáo nhập xuất tồn hao hụt (giá trị)*).
 Claude Code đọc công thức trong DB (`SYS_REPORT*`, `SYS_RESOURCE` — chỉ SELECT), Đại Ca chốt: **chép y iPOS** (Bồi thường để âm, Tồn thực tế theo công thức iPOS),
